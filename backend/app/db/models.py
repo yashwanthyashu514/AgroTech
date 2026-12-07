@@ -135,3 +135,36 @@ class AuditLog(Base):
     latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
     details_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class VoiceCreditWallet(Base):
+    """Metered calling credit wallet (default rate: Rs 1.00 = 1.00 minute, e.g. Rs 100 = 100 mins)."""
+    __tablename__ = "voice_credit_wallets"
+
+    wallet_id: Mapped[str] = mapped_column(String(80), primary_key=True, default="default_farmer")
+    balance_rupees: Mapped[float] = mapped_column(Float, default=100.0)
+    rate_per_minute_rs: Mapped[float] = mapped_column(Float, default=1.0)
+    total_minutes_used: Mapped[float] = mapped_column(Float, default=0.0)
+    total_calls: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class VoiceCallSession(Base):
+    """Persisted Kisan IVR voice call session, dialect metadata, transcript, and credit usage."""
+    __tablename__ = "voice_call_sessions"
+
+    call_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    wallet_id: Mapped[str] = mapped_column(String(80), default="default_farmer", index=True)
+    booking_ref: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    state_name: Mapped[str] = mapped_column(String(80), default="Karnataka")
+    district: Mapped[str] = mapped_column(String(80), default="Davanagere")
+    detected_lang: Mapped[str] = mapped_column(String(16), default="kn")
+    speech_locale: Mapped[str] = mapped_column(String(16), default="kn-IN")
+    channel: Mapped[str] = mapped_column(String(24), default="web_ivr")  # web_ivr | terminal_cli | twilio_webhook
+    ivr_stage: Mapped[str] = mapped_column(String(32), default="MAIN_MENU")
+    duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    credits_deducted_rs: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[str] = mapped_column(String(24), default="active")  # active | completed
+    transcript_json: Mapped[str] = mapped_column(Text, default="[]")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

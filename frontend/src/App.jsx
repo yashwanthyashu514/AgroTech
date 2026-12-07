@@ -5,6 +5,7 @@ import { RecommendPage } from './pages/RecommendPage';
 import { WeatherPage } from './pages/WeatherPage';
 import { AboutPage } from './pages/AboutPage';
 import { AIAssistantPage } from './pages/AIAssistantPage';
+import { VoiceIVRPage } from './pages/VoiceIVRPage';
 import { RaithannaChatWidget } from './components/RaithannaChatWidget';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
       <main style={{ flex: 1, width: '100%', minWidth: 0 }}>
         {currentPage === 'home' && <HomePage onNavigate={navigateTo} />}
         {currentPage === 'assistant' && <AIAssistantPage />}
+        {currentPage === 'voice' && <VoiceIVRPage />}
         {currentPage === 'recommend' && <RecommendPage />}
         {currentPage === 'weather' && <WeatherPage />}
         {currentPage === 'about' && <AboutPage />}

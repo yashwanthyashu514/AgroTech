@@ -4,6 +4,7 @@ import { useHealth } from '../hooks/useAgrotech';
 const NAV_ITEMS = [
   { id: 'home',      label: 'Home' },
   { id: 'assistant', label: 'AI Assistant (ರೈತಣ್ಣ)' },
+  { id: 'voice',     label: 'Voice Helpline' },
   { id: 'recommend', label: 'Get Recommendations' },
   { id: 'weather',   label: 'Weather' },
   { id: 'about',     label: 'About' },

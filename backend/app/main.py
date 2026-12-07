@@ -107,12 +107,15 @@ async def add_process_time_header(request: Request, call_next):
     return response
 
 
+from backend.app.routers.ivr_router import router as ivr_router
+
 # ── routers ───────────────────────────────────────────────────────────────────
 app.include_router(recommend_router, prefix=API_PREFIX)
 app.include_router(weather_router,   prefix=API_PREFIX)
 app.include_router(growth_router,    prefix=API_PREFIX)
 app.include_router(location_router,  prefix=API_PREFIX)
 app.include_router(modular_router,   prefix=API_PREFIX)
+app.include_router(ivr_router,       prefix=API_PREFIX)
 
 # ── dynamic plugins ───────────────────────────────────────────────────────────
 try:

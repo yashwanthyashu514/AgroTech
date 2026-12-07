@@ -320,8 +320,50 @@ def run_all_tests() -> None:
     doc_crop.close()
     print(f"[PASS] 22. Crop Recommendation respective-crop PDF ({len(r_crop_pdf.content)} bytes) verified")
 
+    # 18. Kisan Voice IVR Regions & Wallet Recharge (Rs 100 = 100 Min)
+    r_reg = client.get("/api/v1/ivr/regions")
+    assert r_reg.status_code == 200
+    reg_j = r_reg.json()
+    assert len(reg_j["states"]["Karnataka"]["districts"]) == 30
+    assert "Jammu & Kashmir" in reg_j["states"] and "Srinagar" in reg_j["states"]["Jammu & Kashmir"]["districts"]
+
+    w_test_id = f"test-wallet-{uuid.uuid4().hex[:6]}"
+    r_w0 = client.get("/api/v1/ivr/wallet", params={"wallet_id": w_test_id})
+    assert r_w0.status_code == 200 and r_w0.json()["balance_rupees"] == 100.0
+    r_rech = client.post("/api/v1/ivr/wallet/recharge", json={"wallet_id": w_test_id, "pack_id": "pack_100"})
+    assert r_rech.status_code == 200 and r_rech.json()["balance_rupees"] == 200.0
+    print("[PASS] 23. Kisan Voice IVR All-India regions & Rs 100 = 100 min wallet recharge verified")
+
+    # 19. Cylinder-Style DTMF IVR + Auto Language Vice-Versa Detection (Karnataka & J&K)
+    r_cs = client.post("/api/v1/ivr/call/start", json={"wallet_id": w_test_id, "state_name": "Karnataka", "district": "Haveri"})
+    assert r_cs.status_code == 200
+    call_id = r_cs.json()["call_id"]
+    assert r_cs.json()["detected_lang"] == "kn" and r_cs.json()["speech_locale"] == "kn-IN"
+
+    r_dtmf = client.post("/api/v1/ivr/call/turn", json={"call_id": call_id, "digit": "1", "elapsed_seconds": 30})
+    assert r_dtmf.status_code == 200 and "Haveri" in r_dtmf.json()["reply"]
+
+    r_kn_voice = client.post("/api/v1/ivr/call/turn", json={"call_id": call_id, "transcript": "ಮೆಕ್ಕೆಜೋಳ ಬೆಳೆಗೆ ಗೊಬ್ಬರ ಎಷ್ಟು ಹಾಕಬೇಕು?", "elapsed_seconds": 30})
+    assert r_kn_voice.status_code == 200 and r_kn_voice.json()["detected_lang"] == "kn" and r_kn_voice.json()["speech_locale"] == "kn-IN"
+
+    r_end_digit = client.post("/api/v1/ivr/call/turn", json={"call_id": call_id, "digit": "#", "elapsed_seconds": 10})
+    assert r_end_digit.status_code == 200 and r_end_digit.json()["should_end"] is True
+    assert r_end_digit.json()["wallet"]["balance_rupees"] < 200.0
+
+    # Jammu & Kashmir call test
+    r_jk = client.post("/api/v1/ivr/call/start", json={"wallet_id": w_test_id, "state_name": "Jammu & Kashmir", "district": "Srinagar"})
+    assert r_jk.status_code == 200 and r_jk.json()["detected_lang"] == "ur"
+    r_jk_turn = client.post("/api/v1/ivr/call/turn", json={"call_id": r_jk.json()["call_id"], "transcript": "मौसम कैसा रहेगा श्रीनगर में?", "elapsed_seconds": 20})
+    assert r_jk_turn.status_code == 200 and r_jk_turn.json()["detected_lang"] == "hi" and "Srinagar" in r_jk_turn.json()["reply"]
+    print("[PASS] 24. IVR DTMF + auto-detected vice-versa replies (Karnataka Haveri kn-IN & J&K Srinagar ur/hi-IN) + credit billing verified")
+
+    # 20. Twilio / Exotel TwiML XML Webhook
+    r_xml = client.post("/api/v1/ivr/webhook", data={"Digits": "1", "FromState": "Karnataka", "FromCity": "Haveri"})
+    assert r_xml.status_code == 200 and "<Response>" in r_xml.text and "<Gather" in r_xml.text and 'language="kn-IN"' in r_xml.text
+    print("[PASS] 25. Twilio/Exotel TwiML XML IVR webhook verified")
+
     print("\n" + "=" * 72)
-    print("ALL 22 END-TO-END REGRESSION & VERIFICATION TESTS PASSED!")
+    print("ALL 25 END-TO-END REGRESSION & VERIFICATION TESTS PASSED!")
     print("=" * 72)
 
 
