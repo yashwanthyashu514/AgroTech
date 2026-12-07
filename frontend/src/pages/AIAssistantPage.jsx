@@ -9,25 +9,47 @@ const KARNATAKA_DISTRICTS = [
   'Tumakuru', 'Udupi', 'Uttara Kannada', 'Vijayapura', 'Yadgir'
 ];
 
+const makeUuid = () =>
+  (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : `req-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
 export function AIAssistantPage() {
   const [lang, setLang] = useState('kn'); // 'kn' | 'en' | 'hi'
   const [district, setDistrict] = useState('Davanagere');
+  const [conversationId, setConversationId] = useState(null);
+  const [historyList, setHistoryList] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
+
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loadingCount, setLoadingCount] = useState(0);
   const [activeFeature, setActiveFeature] = useState(null);
   const [recording, setRecording] = useState(false);
+  const [voiceCallActive, setVoiceCallActive] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState(null);
 
-  // Soil modal state
+  // Soil modal state (supports Photo + PDF Report + Manual NPK values)
   const [showSoilModal, setShowSoilModal] = useState(false);
-  const [soilForm, setSoilForm] = useState({ ph: '6.8', n: '240', p: '22', k: '190', oc: '0.45' });
+  const [soilForm, setSoilForm] = useState({ crop: 'maize', ph: '6.8', n: '240', p: '22', k: '190', oc: '0.45' });
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
+  const soilDocInputRef = useRef(null);
   const recognitionRef = useRef(null);
+  const voiceCallRef = useRef(false);
+  const conversationIdRef = useRef(null);
 
-  // Trilingual greetings
+  useEffect(() => {
+    voiceCallRef.current = voiceCallActive;
+  }, [voiceCallActive]);
+
+  useEffect(() => {
+    conversationIdRef.current = conversationId;
+  }, [conversationId]);
+
+  const loading = loadingCount > 0;
+
   const greetings = {
     kn: {
       title: 'ನಮಸ್ಕಾರ! ನಿಮ್ಮ AI ಕೃಷಿ ಸಹಾಯಕ್ಕೆ ಸುಸ್ವಾಗತ.',
@@ -65,59 +87,50 @@ export function AIAssistantPage() {
       id: 'analyse_soil',
       icon: '🌱',
       title: { kn: 'ಮಣ್ಣು ವಿಶ್ಲೇಷಣೆ', en: 'Analyse soil', hi: 'मिट्टी विश्लेषण' },
-      desc: { kn: 'ಮಣ್ಣಿನ ಫೋಟೋ ಅಥವಾ ಮಣ್ಣು ಪರೀಕ್ಷೆ ವರದಿ', en: 'Soil image classification & SHC report', hi: 'मिट्टी फोटो या सॉइल टेस्ट कार्ड' },
+      desc: { kn: 'ಮಣ್ಣಿನ ಫೋಟೋ, PDF ಅಥವಾ ಮಣ್ಣು ಪರೀಕ್ಷೆ ವರದಿ', en: 'Soil photo, PDF card & NPK report', hi: 'मिट्टी फोटो, PDF या सॉइल टेस्ट कार्ड' },
       type: 'soil'
     },
     {
       id: 'identify_pests',
       icon: '🐛',
       title: { kn: 'ಕೀಟ ಗುರುತಿಸಿ', en: 'Identify pests', hi: 'कीट पहचानें' },
-      desc: { kn: 'ಹುಳು, ನುಸಿ, ಲದ್ದಿಹುಳು & IPM ನಿಯಂತ್ರಣ', en: 'Insect pest detection & IPM remedies', hi: 'कीटों की पहचान व रोकथाम उपाय' },
+      desc: { kn: 'ಹುಳು, ನುಸಿ, ಮಿತ್ರ ಕೀಟ & IPM ನಿಯಂತ್ರಣ', en: 'Insect pests, beneficials & IPM remedies', hi: 'कीट पहचान व रोकथाम उपाय' },
       type: 'photo'
     },
     {
       id: 'weather_advice',
       icon: '🌦️',
       title: { kn: 'ಹವಾಮಾನ ಸಲಹೆ', en: 'Weather advice', hi: 'मौसम सलाह' },
-      desc: { kn: '7 ದಿನಗಳ ಮಳೆ ಮುನ್ಸೂಚನೆ & ಕೃಷಿ ಸಲಹೆ', en: '7-day forecast & farming advisory', hi: '7 दिनों का मौसम व कृषि सलाह' },
+      desc: { kn: '7 ದಿನಗಳ ಮಳೆ ಮುನ್ಸೂಚನೆ & ಕೃಷಿ ಸಲಹೆ', en: '7-day live forecast & farming advisory', hi: '7 दिनों का मौसम व कृषि सलाह' },
       type: 'action'
     },
     {
       id: 'ask_ai',
       icon: '💬',
       title: { kn: 'ಕೃಷಿ AI ಪ್ರಶ್ನಿಸಿ', en: 'Ask agriculture AI', hi: 'कृषि AI से पूछें' },
-      desc: { kn: 'ಸಬ್ಸಿಡಿ, ಮಾರುಕಟ್ಟೆ ದರ, ಕೃಷಿ ಪ್ರಶ್ನೋತ್ತರ', en: 'Govt schemes, APMC prices & crop tips', hi: 'सरकारी योजनाएं, मंडी भाव व सलाह' },
+      desc: { kn: 'ಸಬ್ಸಿಡಿ, ಮಾರುಕಟ್ಟೆ ದರ, ಕೃಷಿ ಪ್ರಶ್ನೋತ್ತರ', en: 'ICAR RAG, APMC prices & govt schemes', hi: 'सरकारी योजनाएं, मंडी भाव व सलाह' },
       type: 'chat'
     }
   ];
 
-  // Initialize Speech Recognition
-  useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.lang = lang === 'kn' ? 'kn-IN' : (lang === 'hi' ? 'hi-IN' : 'en-IN');
-      recognition.onresult = (e) => {
-        const text = e.results[0][0].transcript;
-        setInput(text);
-        setRecording(false);
-        handleSend(text);
-      };
-      recognition.onerror = () => setRecording(false);
-      recognition.onend = () => setRecording(false);
-      recognitionRef.current = recognition;
+  const loadConversations = async () => {
+    try {
+      const res = await fetch('/api/v1/conversations');
+      if (res.ok) {
+        const data = await res.json();
+        setHistoryList(data.conversations || []);
+      }
+    } catch {
+      // Ignore offline history fetch error
     }
-  }, [lang]);
+  };
 
-  // Set welcome message on load or language change
-  useEffect(() => {
-    const welcomeText = lang === 'kn' 
-      ? `🙏 ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ರೈತಣ್ಣ (Raithanna) - ಕರ್ನಾಟಕ ಕೃಷಿ AI ಸಹಾಯಕ.\nಬೆಳೆ ರೋಗ, ಸಸ್ಯ ಗುರುತಿಸುವಿಕೆ, ಮಣ್ಣು ಪರೀಕ್ಷೆ, ಇಂದಿನ ಹವಾಮಾನ (${district}) ಅಥವಾ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಕುರಿತು ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಫೋಟೋ ಅಪ್ಲೋಡ್ ಮಾಡಿ.`
-      : lang === 'hi'
-      ? `🙏 नमस्कार! मैं आपका कृषि AI सहायक रायतण्णा हूँ।\nफसल रोग, पौधे की पहचान, मिट्टी परीक्षण, मौसम पूर्वानुमान (${district}) या सरकारी योजनाओं के बारे में कोई भी प्रश्न पूछें या फोटो अपलोड करें।`
-      : `🙏 Namaskara! I am your Raithanna - Karnataka Agriculture AI Assistant.\nAsk any farming question, check weather (${district}), or upload plant and soil photos for instant diagnosis and treatment guidance.`;
+  const resetWelcome = (overrideLang = lang, overrideDist = district) => {
+    const welcomeText = overrideLang === 'kn'
+      ? `🙏 ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ರೈತಣ್ಣ (Raithanna) - ಕರ್ನಾಟಕ ಕೃಷಿ AI ಸಹಾಯಕ.\nಬೆಳೆ ರೋಗ, ಸಸ್ಯ ಗುರುತಿಸುವಿಕೆ, ಮಣ್ಣು ಪರೀಕ್ಷೆ, ಇಂದಿನ ಹವಾಮಾನ (${overrideDist}) ಅಥವಾ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಕುರಿತು ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಫೋಟೋ ಅಪ್ಲೋಡ್ ಮಾಡಿ.`
+      : overrideLang === 'hi'
+      ? `🙏 नमस्कार! मैं आपका कृषि AI सहायक रायतण्णा हूँ।\nफसल रोग, पौधे की पहचान, मिट्टी परीक्षण, मौसम पूर्वानुमान (${overrideDist}) या सरकारी योजनाओं के बारे में पूछें या फोटो अपलोड करें।`
+      : `🙏 Namaskara! I am your Raithanna - Karnataka Agriculture AI Assistant.\nAsk any farming question, check weather (${overrideDist}), or upload plant, pest, and soil photos or PDF Soil Health Cards.`;
 
     setMessages([
       {
@@ -125,39 +138,106 @@ export function AIAssistantPage() {
         sender: 'bot',
         text: welcomeText,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        chips: lang === 'kn' 
+        chips: overrideLang === 'kn'
           ? ['ಇಂದಿನ ಹವಾಮಾನ', 'ಬೆಳೆ ರೋಗ ಪರೀಕ್ಷೆ', 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು', 'ಮಾರುಕಟ್ಟೆ ಎಪಿಎಂಸಿ ದರ']
           : ['Today Weather', 'Leaf Disease Check', 'Govt Schemes', 'APMC Mandi Rates']
       }
     ]);
+  };
+
+  useEffect(() => {
+    loadConversations();
+  }, []);
+
+  useEffect(() => {
+    if (!conversationId) {
+      resetWelcome(lang, district);
+    }
   }, [lang, district]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, loading]);
+  }, [messages, loadingCount]);
 
-  const toggleVoiceRecording = () => {
-    if (!recognitionRef.current) {
-      alert(lang === 'kn' ? 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ.' : 'Speech recognition not supported in this browser. Please type.');
+  // Continuous Voice Call + Single Mic SpeechRecognition setup
+  const startListeningOnce = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert(lang === 'kn' ? 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ.' : 'Speech recognition is not supported in this browser.');
+      setVoiceCallActive(false);
       return;
     }
-    if (recording) {
-      recognitionRef.current.stop();
-      setRecording(false);
-    } else {
-      try {
-        recognitionRef.current.lang = lang === 'kn' ? 'kn-IN' : (lang === 'hi' ? 'hi-IN' : 'en-IN');
-        recognitionRef.current.start();
-        setRecording(true);
-      } catch (err) {
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = lang === 'kn' ? 'kn-IN' : (lang === 'hi' ? 'hi-IN' : 'en-IN');
+
+      recognition.onresult = (e) => {
+        const transcript = e.results?.[0]?.[0]?.transcript || '';
         setRecording(false);
-      }
+        if (transcript.trim()) {
+          if (voiceCallRef.current) {
+            handleVoiceCallTurn(transcript.trim());
+          } else {
+            setInput(transcript.trim());
+            handleSend(transcript.trim());
+          }
+        } else if (voiceCallRef.current) {
+          startListeningOnce();
+        }
+      };
+
+      recognition.onerror = () => {
+        setRecording(false);
+      };
+
+      recognition.onend = () => {
+        setRecording(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+      setRecording(true);
+    } catch {
+      setRecording(false);
     }
   };
 
-  const speakText = (text, idx) => {
-    if (!window.speechSynthesis) return;
-    if (speakingIdx === idx) {
+  const toggleVoiceRecording = () => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      setSpeakingIdx(null);
+    }
+    if (recording && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setRecording(false);
+    } else {
+      startListeningOnce();
+    }
+  };
+
+  const toggleVoiceCallMode = () => {
+    if (voiceCallActive) {
+      setVoiceCallActive(false);
+      voiceCallRef.current = false;
+      if (recognitionRef.current) recognitionRef.current.stop();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      setRecording(false);
+      setSpeakingIdx(null);
+    } else {
+      setVoiceCallActive(true);
+      voiceCallRef.current = true;
+      startListeningOnce();
+    }
+  };
+
+  const speakText = (text, idx, autoListenNext = false) => {
+    if (!window.speechSynthesis) {
+      if (autoListenNext && voiceCallRef.current) startListeningOnce();
+      return;
+    }
+    if (!autoListenNext && speakingIdx === idx) {
       window.speechSynthesis.cancel();
       setSpeakingIdx(null);
       return;
@@ -166,11 +246,64 @@ export function AIAssistantPage() {
     const cleanText = text.replace(/[*_#`~[\]]/g, '').replace(/https?:\/\/\S+/g, '');
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = lang === 'kn' ? 'kn-IN' : (lang === 'hi' ? 'hi-IN' : 'en-IN');
-    utterance.rate = 0.95;
-    utterance.onend = () => setSpeakingIdx(null);
+    utterance.rate = 0.98;
+    utterance.onend = () => {
+      setSpeakingIdx(null);
+      if (autoListenNext && voiceCallRef.current) {
+        startListeningOnce();
+      }
+    };
     utterance.onerror = () => setSpeakingIdx(null);
     setSpeakingIdx(idx);
     window.speechSynthesis.speak(utterance);
+  };
+
+  const handleVoiceCallTurn = async (transcript) => {
+    const uMsg = {
+      id: makeUuid(),
+      sender: 'user',
+      text: `🎙️ ${transcript}`,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    setMessages(prev => [...prev, uMsg]);
+    setLoadingCount(c => c + 1);
+    try {
+      const res = await fetch('/api/v1/voice/converse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transcript,
+          conversation_id: conversationIdRef.current,
+          district,
+          lang
+        })
+      });
+      const data = await res.json();
+      if (data.conversation_id) setConversationId(data.conversation_id);
+      const botMsg = {
+        id: data.message_id || makeUuid(),
+        sender: 'bot',
+        text: data.reply,
+        chips: data.chips || [],
+        sources: data.sources || [],
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages(prev => {
+        const next = [...prev, botMsg];
+        speakText(data.speakable_reply || data.reply, next.length - 1, true);
+        return next;
+      });
+      loadConversations();
+    } catch {
+      setMessages(prev => [...prev, {
+        id: makeUuid(),
+        sender: 'bot',
+        text: lang === 'kn' ? 'ಧ್ವನಿ ಸಂವಹನ ದೋಷವಾಗಿದೆ.' : 'Voice conversation error. Please speak again.',
+        time: 'now'
+      }]);
+    } finally {
+      setLoadingCount(c => Math.max(0, c - 1));
+    }
   };
 
   const renderMessageContent = (rawText) => {
@@ -179,22 +312,16 @@ export function AIAssistantPage() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         {lines.map((line, lIdx) => {
-          if (!line.trim()) {
-            return <div key={lIdx} style={{ height: '6px' }} />;
-          }
-          // Highlight [BRACKET HEADERS] cleanly
+          if (!line.trim()) return <div key={lIdx} style={{ height: '6px' }} />;
           if (line.startsWith('[') && line.includes(']:')) {
             const closingIdx = line.indexOf(']:');
-            const header = line.substring(0, closingIdx + 2);
-            const content = line.substring(closingIdx + 2);
             return (
               <div key={lIdx} style={{ lineHeight: 1.5 }}>
-                <span style={{ fontWeight: 700, color: '#86efac', marginRight: '6px' }}>{header}</span>
-                <span style={{ color: '#f8fafc' }}>{content}</span>
+                <span style={{ fontWeight: 700, color: '#86efac', marginRight: '6px' }}>{line.substring(0, closingIdx + 2)}</span>
+                <span style={{ color: '#f8fafc' }}>{line.substring(closingIdx + 2)}</span>
               </div>
             );
           }
-          // Parse any **bold** text without leaking asterisks
           const parts = line.split(/(\*\*.*?\*\*)/g);
           return (
             <div key={lIdx} style={{ lineHeight: 1.5 }}>
@@ -220,7 +347,7 @@ export function AIAssistantPage() {
     } else if (card.id === 'weather_advice') {
       executeFeatureRequest('weather_advice', null, `What is the 7-day weather forecast and agromet advisory for ${district}?`);
     } else {
-      const prompt = lang === 'kn' 
+      const prompt = lang === 'kn'
         ? `${card.title.kn} ಕುರಿತು ಕರ್ನಾಟಕದ ಪ್ರಸ್ತುತ ಮಾಹಿತಿ ತಿಳಿಸಿ.`
         : `${card.title.en} advice for ${district} district, Karnataka.`;
       handleSend(prompt);
@@ -231,25 +358,30 @@ export function AIAssistantPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     const feature = activeFeature || 'detect_disease';
+    const imageRequestId = makeUuid();
 
     const userMsg = {
-      id: Date.now(),
+      id: makeUuid(),
+      imageRequestId,
       sender: 'user',
       text: `📷 [${feature.toUpperCase()}] ${file.name}`,
       previewUrl: URL.createObjectURL(file),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     setMessages(prev => [...prev, userMsg]);
-    executeFeatureRequest(feature, file, null);
+    executeFeatureRequest(feature, file, null, imageRequestId);
     e.target.value = '';
   };
 
-  const executeFeatureRequest = async (featureId, file, customMsg) => {
-    setLoading(true);
+  const executeFeatureRequest = async (featureId, file, customMsg, explicitImgReqId = null) => {
+    setLoadingCount(c => c + 1);
+    const imgReqId = explicitImgReqId || makeUuid();
     const formData = new FormData();
     formData.append('feature_id', featureId);
     formData.append('district', district);
     formData.append('lang', lang);
+    formData.append('image_request_id', imgReqId);
+    if (conversationIdRef.current) formData.append('conversation_id', conversationIdRef.current);
     if (file) formData.append('file', file);
     if (customMsg) formData.append('message', customMsg);
 
@@ -258,71 +390,107 @@ export function AIAssistantPage() {
         method: 'POST',
         body: formData,
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (data.conversation_id) setConversationId(data.conversation_id);
+      const diag = data.diagnosis || {};
       setMessages(prev => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: data.message_id || makeUuid(),
+          imageRequestId: data.image_request_id || imgReqId,
           sender: 'bot',
           text: data.reply,
+          confidencePct: diag.confidence_pct,
+          alternatives: diag.alternatives,
+          sources: data.sources || diag.sources || [],
           chips: data.chips || [],
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
+      loadConversations();
     } catch (err) {
       setMessages(prev => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: makeUuid(),
           sender: 'bot',
-          text: lang === 'kn' ? 'ಕ್ಷಮಿಸಿ, ವಿನಂತಿ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ ದೋಷವಾಗಿದೆ. ದಯವಿಟ್ಟು ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.' : 'Request processing error. Please try again.',
+          text: lang === 'kn' ? 'ಕ್ಷಮಿಸಿ, ವಿನಂತಿ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ ದೋಷವಾಗಿದೆ. ದಯವಿಟ್ಟು ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.' : 'Request processing error. Please retry.',
+          retryPayload: { type: 'feature', featureId, file, customMsg, imgReqId },
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
     } finally {
-      setLoading(false);
+      setLoadingCount(c => Math.max(0, c - 1));
     }
   };
 
   const handleSoilSubmit = () => {
     setShowSoilModal(false);
     const userMsg = {
-      id: Date.now(),
+      id: makeUuid(),
       sender: 'user',
-      text: `🧪 Soil Lab Report: pH=${soilForm.ph}, N=${soilForm.n}, P=${soilForm.p}, K=${soilForm.k}, OC=${soilForm.oc}%`,
+      text: `🧪 Soil Lab Report (${soilForm.crop}): pH=${soilForm.ph}, N=${soilForm.n}, P=${soilForm.p}, K=${soilForm.k}, OC=${soilForm.oc}%`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     setMessages(prev => [...prev, userMsg]);
-    setLoading(true);
+    setLoadingCount(c => c + 1);
 
     const formData = new FormData();
     formData.append('feature_id', 'analyse_soil');
     formData.append('district', district);
     formData.append('lang', lang);
+    formData.append('crop', soilForm.crop);
     formData.append('soil_ph', soilForm.ph);
     formData.append('soil_n', soilForm.n);
     formData.append('soil_p', soilForm.p);
     formData.append('soil_k', soilForm.k);
     formData.append('soil_oc', soilForm.oc);
+    if (conversationIdRef.current) formData.append('conversation_id', conversationIdRef.current);
 
     fetch('/api/v1/plugin/raithanna/feature-action', { method: 'POST', body: formData })
       .then(r => r.json())
       .then(data => {
+        if (data.conversation_id) setConversationId(data.conversation_id);
         setMessages(prev => [
           ...prev,
           {
-            id: Date.now() + 1,
+            id: data.message_id || makeUuid(),
             sender: 'bot',
             text: data.reply,
             chips: data.chips || [],
+            sources: data.sources || [],
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           }
         ]);
+        loadConversations();
       })
       .catch(() => {
-        setMessages(prev => [...prev, { id: Date.now() + 1, sender: 'bot', text: 'Soil analysis error.', time: 'now' }]);
+        setMessages(prev => [...prev, { id: makeUuid(), sender: 'bot', text: 'Soil analysis error.', time: 'now' }]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => setLoadingCount(c => Math.max(0, c - 1)));
+  };
+
+  const handleSoilDocumentUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setShowSoilModal(false);
+    const imgReqId = makeUuid();
+    const isImage = /\.(jpg|jpeg|png|webp|bmp)$/i.test(file.name);
+
+    setMessages(prev => [
+      ...prev,
+      {
+        id: makeUuid(),
+        imageRequestId: imgReqId,
+        sender: 'user',
+        text: `${isImage ? '📷 [SOIL PHOTO]' : '📎 [SOIL REPORT]'} ${file.name}`,
+        previewUrl: isImage ? URL.createObjectURL(file) : undefined,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ]);
+    executeFeatureRequest('analyse_soil', file, null, imgReqId);
+    e.target.value = '';
   };
 
   const handleSend = async (customText) => {
@@ -330,50 +498,95 @@ export function AIAssistantPage() {
     if (!textToSend.trim()) return;
 
     const userMsg = {
-      id: Date.now(),
+      id: makeUuid(),
       sender: 'user',
       text: textToSend,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     setMessages(prev => [...prev, userMsg]);
-    setInput('');
-    setLoading(true);
+    if (!customText) setInput('');
+    setLoadingCount(c => c + 1);
 
     try {
       const res = await fetch('/api/v1/plugin/raithanna/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: textToSend, district, lang })
+        body: JSON.stringify({
+          message: textToSend,
+          district,
+          lang,
+          conversation_id: conversationIdRef.current
+        })
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (data.conversation_id) setConversationId(data.conversation_id);
       setMessages(prev => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: data.message_id || makeUuid(),
           sender: 'bot',
           text: data.reply,
           chips: data.chips || [],
+          sources: data.sources || [],
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
-    } catch (e) {
+      loadConversations();
+    } catch {
       setMessages(prev => [
         ...prev,
         {
-          id: Date.now() + 1,
+          id: makeUuid(),
           sender: 'bot',
-          text: lang === 'kn' ? 'ಸಂಪರ್ಕ ದೋಷವಾಗಿದೆ.' : 'Connection error. Please try again.',
+          text: lang === 'kn' ? 'ಸಂಪರ್ಕ ದೋಷವಾಗಿದೆ.' : 'Connection error. Please retry.',
+          retryPayload: { type: 'chat', text: textToSend },
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
     } finally {
-      setLoading(false);
+      setLoadingCount(c => Math.max(0, c - 1));
     }
   };
 
+  const openSavedConversation = async (cid) => {
+    try {
+      const res = await fetch(`/api/v1/conversations/${cid}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setConversationId(cid);
+      const imgMap = {};
+      (data.image_analyses || []).forEach(im => {
+        imgMap[im.image_request_id] = im;
+      });
+      const loadedMsgs = (data.messages || []).map(m => {
+        const im = m.image_request_id ? imgMap[m.image_request_id] : null;
+        return {
+          id: m.id,
+          sender: m.sender,
+          text: m.text,
+          imageRequestId: m.image_request_id,
+          confidencePct: im ? im.confidence : undefined,
+          sources: m.sources || [],
+          time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+        };
+      });
+      setMessages(loadedMsgs.length ? loadedMsgs : []);
+      setShowHistory(false);
+    } catch {
+      // ignore
+    }
+  };
+
+  const startNewChat = () => {
+    setConversationId(null);
+    conversationIdRef.current = null;
+    resetWelcome(lang, district);
+    setShowHistory(false);
+  };
+
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '1.5rem 1rem 5rem' }}>
-      {/* Hidden File Input */}
+    <div style={{ maxWidth: '1120px', margin: '0 auto', padding: '1.25rem 1rem 5rem' }}>
       <input
         type="file"
         accept="image/*"
@@ -382,25 +595,50 @@ export function AIAssistantPage() {
         style={{ display: 'none' }}
         onChange={handleFileUpload}
       />
+      <input
+        type="file"
+        accept="image/*,.pdf,.txt,.csv,.json"
+        ref={soilDocInputRef}
+        style={{ display: 'none' }}
+        onChange={handleSoilDocumentUpload}
+      />
 
-      {/* Top Banner & Language + District Selector */}
+      {/* Top Banner */}
       <div style={{
         display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between',
-        alignItems: 'center', gap: '1rem', marginBottom: '1.5rem',
-        padding: '1rem 1.25rem', background: 'rgba(15, 30, 20, 0.7)',
+        alignItems: 'center', gap: '1rem', marginBottom: '1.25rem',
+        padding: '1rem 1.25rem', background: 'rgba(15, 30, 20, 0.78)',
         border: '1px solid rgba(74, 222, 128, 0.25)', borderRadius: '16px'
       }}>
         <div>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#f0fdf4', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#f0fdf4', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>🌾</span> {greetings[lang].title}
           </h1>
-          <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#86efac' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: '#86efac' }}>
             {greetings[lang].sub}
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* District selector */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+          <button
+            onClick={() => setShowHistory(v => !v)}
+            style={{
+              background: '#05180d', color: '#86efac', border: '1px solid #16a34a',
+              borderRadius: '8px', padding: '6px 10px', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer'
+            }}
+          >
+            🕘 {lang === 'kn' ? 'ಇತಿಹಾಸ' : 'History'} ({historyList.length})
+          </button>
+          <button
+            onClick={startNewChat}
+            style={{
+              background: '#166534', color: '#fff', border: '1px solid #22c55e',
+              borderRadius: '8px', padding: '6px 10px', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer'
+            }}
+          >
+            + {lang === 'kn' ? 'ಹೊಸ ಚಾಟ್' : 'New Chat'}
+          </button>
+
           <select
             value={district}
             onChange={e => setDistrict(e.target.value)}
@@ -412,7 +650,6 @@ export function AIAssistantPage() {
             {KARNATAKA_DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
           </select>
 
-          {/* Language selector */}
           <div style={{ display: 'flex', background: '#05180d', borderRadius: '8px', border: '1px solid #16a34a', padding: 2 }}>
             {[
               { code: 'kn', label: 'ಕನ್ನಡ' },
@@ -436,12 +673,45 @@ export function AIAssistantPage() {
         </div>
       </div>
 
-      {/* 6 Feature Action Cards Grid */}
+      {/* Saved Conversations Drawer */}
+      {showHistory && (
+        <div style={{
+          marginBottom: '1rem', padding: '0.9rem 1.1rem', background: 'rgba(9, 25, 16, 0.96)',
+          border: '1px solid #16a34a', borderRadius: '12px'
+        }}>
+          <div style={{ fontWeight: 700, color: '#86efac', marginBottom: '8px', fontSize: '0.9rem' }}>
+            Saved Conversations ({historyList.length})
+          </div>
+          {historyList.length === 0 ? (
+            <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>No previous conversations saved yet.</div>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {historyList.slice(0, 12).map(h => (
+                <button
+                  key={h.id}
+                  onClick={() => openSavedConversation(h.id)}
+                  style={{
+                    background: h.id === conversationId ? '#166534' : '#05180d',
+                    border: '1px solid rgba(74, 222, 128, 0.35)',
+                    color: '#e2e8f0', borderRadius: '8px', padding: '6px 10px',
+                    fontSize: '0.78rem', cursor: 'pointer', maxWidth: '220px',
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                  }}
+                >
+                  💬 {h.title || h.district}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 6 Feature Cards */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-        gap: '0.85rem',
-        marginBottom: '1.5rem'
+        gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+        gap: '0.8rem',
+        marginBottom: '1.25rem'
       }}>
         {featureCards.map(c => (
           <button
@@ -451,36 +721,47 @@ export function AIAssistantPage() {
               background: 'linear-gradient(135deg, rgba(16, 44, 28, 0.85) 0%, rgba(8, 24, 15, 0.95) 100%)',
               border: '1px solid rgba(74, 222, 128, 0.25)',
               borderRadius: '14px',
-              padding: '1.1rem 1rem',
+              padding: '1rem',
               textAlign: 'center',
               cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              minHeight: '100px',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '5px',
+              minHeight: '95px', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
             }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.borderColor = '#4ade80'; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = 'rgba(74, 222, 128, 0.25)'; }}
           >
-            <span style={{ fontSize: '1.9rem' }}>{c.icon}</span>
-            <div style={{ fontWeight: 700, fontSize: '0.98rem', color: '#f0fdf4' }}>{c.title[lang]}</div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8', lineHeight: 1.25 }}>{c.desc[lang]}</div>
+            <span style={{ fontSize: '1.75rem' }}>{c.icon}</span>
+            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#f0fdf4' }}>{c.title[lang]}</div>
+            <div style={{ fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.25 }}>{c.desc[lang]}</div>
           </button>
         ))}
       </div>
 
-      {/* Interactive Conversation Container */}
+      {/* Live Voice Call Banner */}
+      {voiceCallActive && (
+        <div style={{
+          marginBottom: '0.85rem', padding: '0.75rem 1rem', background: 'rgba(22, 101, 52, 0.35)',
+          border: '1px solid #22c55e', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+        }}>
+          <span style={{ color: '#bbf7d0', fontWeight: 700, fontSize: '0.9rem' }}>
+            📞 {lang === 'kn' ? 'ಲೈವ್ ಧ್ವನಿ ಕರೆ ಚಾಲನೆಯಲ್ಲಿದೆ — ಮಾತನಾಡಿ...' : 'Live Voice Call Active — Speak naturally in Kannada, English, or Hindi'}
+            {recording ? ' 🎙️ Listening...' : (speakingIdx !== null ? ' 🔊 Speaking...' : '')}
+          </span>
+          <button
+            onClick={toggleVoiceCallMode}
+            style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', padding: '5px 12px', cursor: 'pointer', fontWeight: 700 }}
+          >
+            📵 {lang === 'kn' ? 'ಕರೆ ಮುಗಿಸಿ' : 'End Call'}
+          </button>
+        </div>
+      )}
+
+      {/* Conversation Box */}
       <div style={{
-        background: 'rgba(8, 20, 13, 0.85)',
-        border: '1px solid rgba(74, 222, 128, 0.2)',
+        background: 'rgba(8, 20, 13, 0.88)',
+        border: '1px solid rgba(74, 222, 128, 0.22)',
         borderRadius: '16px',
         padding: '1.25rem',
         minHeight: '380px',
-        maxHeight: '550px',
+        maxHeight: '560px',
         overflowY: 'auto',
         display: 'flex',
         flexDirection: 'column',
@@ -492,56 +773,81 @@ export function AIAssistantPage() {
             key={m.id || idx}
             style={{
               alignSelf: m.sender === 'user' ? 'flex-end' : 'flex-start',
-              maxWidth: '85%',
-              background: m.sender === 'user' ? '#166534' : 'rgba(16, 44, 28, 0.95)',
+              maxWidth: '86%',
+              background: m.sender === 'user' ? '#166534' : 'rgba(16, 44, 28, 0.96)',
               border: m.sender === 'user' ? '1px solid #22c55e' : '1px solid rgba(74, 222, 128, 0.3)',
               borderRadius: '12px',
               padding: '12px 14px',
               color: '#f8fafc',
               fontSize: '0.92rem',
-              lineHeight: 1.5,
-              position: 'relative'
+              lineHeight: 1.5
             }}
           >
             {m.previewUrl && (
               <img
                 src={m.previewUrl}
-                alt="Uploaded crop/soil"
-                style={{ width: '100%', maxHeight: '200px', objectFit: 'cover', borderRadius: '8px', marginBottom: '8px' }}
+                alt="Uploaded sample"
+                style={{ width: '100%', maxHeight: '210px', objectFit: 'cover', borderRadius: '8px', marginBottom: '8px' }}
               />
             )}
+
+            {m.sender === 'bot' && (m.confidencePct > 0 || m.imageRequestId) && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
+                {m.confidencePct > 0 && (
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, background: 'rgba(34, 197, 94, 0.2)', color: '#86efac', padding: '2px 8px', borderRadius: '10px' }}>
+                    📊 {m.confidencePct}% Confidence
+                  </span>
+                )}
+                {m.imageRequestId && (
+                  <span style={{ fontSize: '0.7rem', color: '#94a3b8', background: 'rgba(0,0,0,0.25)', padding: '2px 7px', borderRadius: '10px' }}>
+                    ID: {m.imageRequestId.slice(0, 8)}
+                  </span>
+                )}
+              </div>
+            )}
+
             {renderMessageContent(m.text)}
+
+            {m.sources && m.sources.length > 0 && (
+              <div style={{ marginTop: '8px', fontSize: '0.74rem', color: '#94a3b8', borderTop: '1px dashed rgba(255,255,255,0.1)', paddingTop: '5px' }}>
+                📖 Sources: {m.sources.join(' · ')}
+              </div>
+            )}
+
+            {m.retryPayload && (
+              <button
+                onClick={() => {
+                  const p = m.retryPayload;
+                  if (p.type === 'feature') executeFeatureRequest(p.featureId, p.file, p.customMsg, p.imgReqId);
+                  else handleSend(p.text);
+                }}
+                style={{ marginTop: '8px', background: '#ca8a04', color: '#fff', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '0.78rem', cursor: 'pointer' }}
+              >
+                🔄 Retry
+              </button>
+            )}
 
             {m.sender === 'bot' && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '6px' }}>
                 <button
                   onClick={() => speakText(m.text, idx)}
-                  style={{
-                    background: 'none', border: 'none', color: '#86efac',
-                    cursor: 'pointer', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px'
-                  }}
+                  style={{ background: 'none', border: 'none', color: '#86efac', cursor: 'pointer', fontSize: '0.78rem' }}
                 >
-                  {speakingIdx === idx ? '⏹️ Stop' : '🔊 Listen / ಕೇಳಿ'}
+                  {speakingIdx === idx ? '⏹️ Stop / ನಿಲ್ಲಿಸಿ' : '🔊 Listen / ಕೇಳಿ'}
                 </button>
                 <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{m.time}</span>
               </div>
             )}
 
-            {/* Context chips */}
             {m.chips && m.chips.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
                 {m.chips.map((chip, cIdx) => (
                   <button
                     key={cIdx}
                     onClick={() => handleSend(chip)}
                     style={{
-                      background: 'rgba(34, 197, 94, 0.15)',
-                      border: '1px solid #22c55e',
-                      color: '#bbf7d0',
-                      borderRadius: '14px',
-                      padding: '3px 10px',
-                      fontSize: '0.75rem',
-                      cursor: 'pointer'
+                      background: 'rgba(34, 197, 94, 0.15)', border: '1px solid #22c55e',
+                      color: '#bbf7d0', borderRadius: '14px', padding: '3px 10px', fontSize: '0.75rem', cursor: 'pointer'
                     }}
                   >
                     ✨ {chip}
@@ -554,7 +860,7 @@ export function AIAssistantPage() {
 
         {loading && (
           <div style={{ alignSelf: 'flex-start', background: 'rgba(16, 44, 28, 0.95)', padding: '10px 14px', borderRadius: '12px', color: '#86efac', fontSize: '0.85rem' }}>
-            🌾 {lang === 'kn' ? 'ರೈತಣ್ಣ ಕೃಷಿ AI ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ...' : 'Analyzing agriculture data...'}
+            🌾 {lang === 'kn' ? 'ರೈತಣ್ಣ ಕೃಷಿ AI ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ...' : 'Analysing independently with Raitanna AI modules...'}
           </div>
         )}
         <div ref={messagesEndRef} />
@@ -562,51 +868,43 @@ export function AIAssistantPage() {
 
       {/* Input Bar */}
       <div style={{
-        marginTop: '1rem',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        background: 'rgba(12, 28, 18, 0.95)',
-        border: '1px solid rgba(74, 222, 128, 0.35)',
-        borderRadius: '30px',
-        padding: '6px 12px',
-        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)'
+        marginTop: '1rem', display: 'flex', alignItems: 'center', gap: '8px',
+        background: 'rgba(12, 28, 18, 0.95)', border: '1px solid rgba(74, 222, 128, 0.35)',
+        borderRadius: '30px', padding: '6px 12px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)'
       }}>
-        {/* Camera photo button */}
         <button
-          onClick={() => { setActiveFeature('detect_disease'); fileInputRef.current?.click(); }}
-          title="Upload Plant / Soil Photo"
-          style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', padding: '4px' }}
+          onClick={() => { setActiveFeature('identify_plant'); fileInputRef.current?.click(); }}
+          title="Upload Plant / Leaf / Pest Photo"
+          style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', padding: '4px' }}
         >
           📷
         </button>
-
-        {/* Soil Health Card icon button */}
         <button
           onClick={() => setShowSoilModal(true)}
-          title="Soil Health Card Form"
-          style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', padding: '4px' }}
+          title="Soil Photo, PDF Report & Lab Values"
+          style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', padding: '4px' }}
         >
           🧪
         </button>
-
-        {/* Voice recording button */}
         <button
           onClick={toggleVoiceRecording}
-          title="Voice Speech Input"
-          style={{
-            background: recording ? '#dc2626' : 'none',
-            border: 'none',
-            fontSize: '1.3rem',
-            cursor: 'pointer',
-            padding: '4px',
-            borderRadius: '50%'
-          }}
+          title="Single Voice Query"
+          style={{ background: recording ? '#dc2626' : 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', padding: '4px', borderRadius: '50%' }}
         >
           {recording ? '🔴' : '🎙️'}
         </button>
+        <button
+          onClick={toggleVoiceCallMode}
+          title="Two-Way Voice Call Mode"
+          style={{
+            background: voiceCallActive ? '#16a34a' : 'rgba(22, 163, 74, 0.18)',
+            border: '1px solid #22c55e', color: '#f0fdf4', fontSize: '0.78rem',
+            fontWeight: 700, cursor: 'pointer', padding: '5px 10px', borderRadius: '16px', whiteSpace: 'nowrap'
+          }}
+        >
+          📞 {voiceCallActive ? 'On Call' : 'Call'}
+        </button>
 
-        {/* Text Input */}
         <input
           type="text"
           value={input}
@@ -614,61 +912,73 @@ export function AIAssistantPage() {
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleSend()}
           style={{
-            flex: 1,
-            background: 'transparent',
-            border: 'none',
-            color: '#f8fafc',
-            fontSize: '0.95rem',
-            outline: 'none',
-            padding: '8px 4px'
+            flex: 1, background: 'transparent', border: 'none',
+            color: '#f8fafc', fontSize: '0.95rem', outline: 'none', padding: '8px 4px'
           }}
         />
 
-        {/* Send Button */}
         <button
           onClick={() => handleSend()}
-          disabled={loading || !input.trim()}
+          disabled={!input.trim()}
           style={{
-            background: '#16a34a',
-            color: '#ffffff',
-            border: 'none',
-            borderRadius: '50%',
-            width: '36px',
-            height: '36px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: 'bold',
-            opacity: loading || !input.trim() ? 0.5 : 1
+            background: '#16a34a', color: '#fff', border: 'none', borderRadius: '50%',
+            width: '36px', height: '36px', cursor: 'pointer', fontWeight: 'bold',
+            opacity: !input.trim() ? 0.5 : 1
           }}
         >
           ➤
         </button>
       </div>
 
-      {/* Trilingual and Voice indicator matching blueprint */}
-      <div style={{ textAlign: 'center', marginTop: '0.65rem', fontSize: '0.8rem', color: '#94a3b8', letterSpacing: '0.3px' }}>
-        Kannada · English · Hindi · Voice
+      <div style={{ textAlign: 'center', marginTop: '0.6rem', fontSize: '0.8rem', color: '#94a3b8' }}>
+        Kannada · English · Hindi · Two-Way Voice Call · Request-Scoped Vision Isolation
       </div>
 
-      {/* Soil Health Card Modal */}
+      {/* Soil Analysis Modal (Photo + PDF Report + Manual Lab Values) */}
       {showSoilModal && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.75)', display: 'flex', alignItems: 'center',
+          background: 'rgba(0, 0, 0, 0.78)', display: 'flex', alignItems: 'center',
           justifyContent: 'center', zIndex: 1000, padding: '1rem'
         }}>
           <div style={{
             background: '#0d2817', border: '1px solid #22c55e', borderRadius: '16px',
-            maxWidth: '450px', width: '100%', padding: '1.5rem', color: '#f0fdf4'
+            maxWidth: '470px', width: '100%', padding: '1.5rem', color: '#f0fdf4'
           }}>
-            <h3 style={{ margin: '0 0 1rem', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              🧪 {lang === 'kn' ? 'ಮಣ್ಣು ಪರೀಕ್ಷೆ ವರದಿ (Soil Health Card)' : 'Soil Health Card Values'}
+            <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.1rem' }}>
+              🧪 {lang === 'kn' ? 'ಮಣ್ಣು ವಿಶ್ಲೇಷಣೆ (ಫೋಟೋ / PDF / ಲ್ಯಾಬ್ ವರದಿ)' : 'Soil Photo & Soil Health Card Analysis'}
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '1.25rem' }}>
+
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '1rem' }}>
+              <button
+                onClick={() => soilDocInputRef.current?.click()}
+                style={{
+                  flex: 1, background: '#166534', border: '1px solid #4ade80',
+                  color: '#fff', padding: '9px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.84rem'
+                }}
+              >
+                📷/📎 {lang === 'kn' ? 'ಮಣ್ಣು ಫೋಟೋ / PDF ಅಪ್ಲೋಡ್' : 'Upload Soil Photo or PDF Report'}
+              </button>
+            </div>
+
+            <div style={{ fontSize: '0.8rem', color: '#86efac', marginBottom: '8px', fontWeight: 700 }}>
+              {lang === 'kn' ? 'ಅಥವಾ ಲ್ಯಾಬ್ ಅಂಕಿಅಂಶಗಳನ್ನು ನಮೂದಿಸಿ:' : 'Or enter Soil Health Card Lab Measurements:'}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '1.15rem' }}>
               <div>
-                <label style={{ fontSize: '0.8rem', color: '#86efac' }}>pH (4.0 - 9.5)</label>
+                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Target Crop</label>
+                <select
+                  value={soilForm.crop}
+                  onChange={e => setSoilForm({ ...soilForm, crop: e.target.value })}
+                  style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
+                >
+                  {['maize', 'rice', 'tomato', 'chilli', 'okra', 'cotton', 'ragi', 'sugarcane', 'groundnut', 'wheat', 'arecanut', 'coconut'].map(c => (
+                    <option key={c} value={c}>{c.toUpperCase()}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>pH (4.0 - 9.5)</label>
                 <input
                   type="number" step="0.1" value={soilForm.ph}
                   onChange={e => setSoilForm({ ...soilForm, ph: e.target.value })}
@@ -676,7 +986,7 @@ export function AIAssistantPage() {
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.8rem', color: '#86efac' }}>Organic Carbon (%)</label>
+                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Organic Carbon (%)</label>
                 <input
                   type="number" step="0.05" value={soilForm.oc}
                   onChange={e => setSoilForm({ ...soilForm, oc: e.target.value })}
@@ -684,7 +994,7 @@ export function AIAssistantPage() {
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.8rem', color: '#86efac' }}>Nitrogen N (kg/ha)</label>
+                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Nitrogen N (kg/ha)</label>
                 <input
                   type="number" value={soilForm.n}
                   onChange={e => setSoilForm({ ...soilForm, n: e.target.value })}
@@ -692,15 +1002,15 @@ export function AIAssistantPage() {
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.8rem', color: '#86efac' }}>Phosphorus P (kg/ha)</label>
+                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Phosphorus P (kg/ha)</label>
                 <input
                   type="number" value={soilForm.p}
                   onChange={e => setSoilForm({ ...soilForm, p: e.target.value })}
                   style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
                 />
               </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={{ fontSize: '0.8rem', color: '#86efac' }}>Potassium K (kg/ha)</label>
+              <div>
+                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Potassium K (kg/ha)</label>
                 <input
                   type="number" value={soilForm.k}
                   onChange={e => setSoilForm({ ...soilForm, k: e.target.value })}
@@ -718,9 +1028,9 @@ export function AIAssistantPage() {
               </button>
               <button
                 onClick={handleSoilSubmit}
-                style={{ background: '#16a34a', border: 'none', color: '#ffffff', padding: '6px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+                style={{ background: '#16a34a', border: 'none', color: '#fff', padding: '6px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
               >
-                {lang === 'kn' ? 'ವರದಿ ವಿಶ್ಲೇಷಿಸಿ' : 'Analyze Soil'}
+                {lang === 'kn' ? 'ವರದಿ ವಿಶ್ಲೇಷಿಸಿ' : 'Analyze Lab Values'}
               </button>
             </div>
           </div>

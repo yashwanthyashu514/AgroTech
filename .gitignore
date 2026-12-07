@@ -55,6 +55,12 @@ scratch/
 
 # Data Pipeline raw & extracted imagery
 data_pipeline/raw/
+data_pipeline/raw_hf/
+data_pipeline/.hf_cache/
 data_pipeline/extracted/
 data_pipeline/sample_testbed/
+data_pipeline/real_datasets_v2/
+backend/data/*.db
+backend/models_store/clip_vit_b32/.cache/
+backend/models_store/deep_plantvillage/.cache/
 

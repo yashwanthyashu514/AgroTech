@@ -22,6 +22,9 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from collections import defaultdict, deque
+import uuid
+
 from app.config import (
     API_PREFIX, CORS_ORIGINS, DEBUG, PROJECT_NAME
 )
@@ -31,6 +34,8 @@ from app.routers.others import (
     growth_router, location_router, weather_router,
 )
 from app.schemas import HealthResponse
+from backend.app.db.database import init_db
+from backend.app.routers.modular_api import router as modular_router
 
 # ── logging ───────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -45,6 +50,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator:
     logger.info("🌱  AgroTech API starting …")
     t0 = time.time()
+    init_db()
     registry.load()
     logger.info("✅  Startup complete in %.1f s", time.time() - t0)
     yield
@@ -75,11 +81,28 @@ app.add_middleware(
 )
 
 
-# ── request timing middleware ─────────────────────────────────────────────────
+_RATE_BUCKETS: dict[str, deque] = defaultdict(deque)
+_RATE_LIMIT_MAX_REQ = 120
+_RATE_LIMIT_WINDOW_S = 60.0
+
+
+# ── request timing, tracking & rate limit middleware ──────────────────────────
 @app.middleware("http")
 async def add_process_time_header(request: Request, call_next):
     t0 = time.time()
+    req_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    client_ip = request.client.host if request.client else "local"
+    if client_ip not in ("127.0.0.1", "localhost", "testclient"):
+        now = time.time()
+        bucket = _RATE_BUCKETS[client_ip]
+        while bucket and now - bucket[0] > _RATE_LIMIT_WINDOW_S:
+            bucket.popleft()
+        if len(bucket) >= _RATE_LIMIT_MAX_REQ:
+            return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded. Please wait briefly."})
+        bucket.append(now)
+
     response = await call_next(request)
+    response.headers["X-Request-ID"] = req_id
     response.headers["X-Process-Time-Ms"] = f"{(time.time() - t0) * 1000:.1f}"
     return response
 
@@ -89,6 +112,7 @@ app.include_router(recommend_router, prefix=API_PREFIX)
 app.include_router(weather_router,   prefix=API_PREFIX)
 app.include_router(growth_router,    prefix=API_PREFIX)
 app.include_router(location_router,  prefix=API_PREFIX)
+app.include_router(modular_router,   prefix=API_PREFIX)
 
 # ── dynamic plugins ───────────────────────────────────────────────────────────
 try:

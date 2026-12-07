@@ -1,0 +1,137 @@
+"""
+SQLAlchemy ORM Models for Raithanna End-to-End Agriculture Intelligence.
+Maintains strict separation between conversation history and request-scoped
+image visual analyses via unique image_request_id and message_id.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from typing import Optional
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from backend.app.db.database import Base
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _uuid() -> str:
+    return str(uuid.uuid4())
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    username: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    district: Mapped[str] = mapped_column(String(80), default="Davanagere")
+    preferred_lang: Mapped[str] = mapped_column(String(10), default="kn")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    conversations: Mapped[list["Conversation"]] = relationship(back_populates="user")
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id"), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(200), default="New Agriculture Chat")
+    district: Mapped[str] = mapped_column(String(80), default="Davanagere")
+    lang: Mapped[str] = mapped_column(String(10), default="kn")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    user: Mapped[Optional["User"]] = relationship(back_populates="conversations")
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan", order_by="Message.created_at"
+    )
+    image_analyses: Mapped[list["ImageAnalysis"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan", order_by="ImageAnalysis.created_at"
+    )
+
+
+class Message(Base):
+    __tablename__ = "messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    conversation_id: Mapped[str] = mapped_column(String(36), ForeignKey("conversations.id"), index=True, nullable=False)
+    sender: Mapped[str] = mapped_column(String(16), nullable=False)  # 'user' | 'bot'
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    intent: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    image_request_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True, index=True)
+    sources_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    conversation: Mapped["Conversation"] = relationship(back_populates="messages")
+
+
+class ImageAnalysis(Base):
+    __tablename__ = "image_analyses"
+
+    image_request_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    message_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    conversation_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("conversations.id"), index=True, nullable=True)
+    feature_mode: Mapped[str] = mapped_column(String(40), nullable=False)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    image_sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    width: Mapped[int] = mapped_column(Integer, default=0)
+    height: Mapped[int] = mapped_column(Integer, default=0)
+    blur_score: Mapped[float] = mapped_column(Float, default=0.0)
+    model_version: Mapped[str] = mapped_column(String(120), default="clip-vit-b32+mobilenetv2-onnx")
+
+    predicted_crop: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    predicted_condition: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    predicted_pest: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    predicted_soil: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    alternatives_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_ood: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_blurry: Mapped[bool] = mapped_column(Boolean, default=False)
+    raw_result_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    conversation: Mapped[Optional["Conversation"]] = relationship(back_populates="image_analyses")
+
+
+class SoilReportRecord(Base):
+    __tablename__ = "soil_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    conversation_id: Mapped[Optional[str]] = mapped_column(String(36), index=True, nullable=True)
+    district: Mapped[str] = mapped_column(String(80), default="Davanagere")
+    filename: Mapped[str] = mapped_column(String(255), default="manual_entry")
+    source_type: Mapped[str] = mapped_column(String(32), default="manual")  # manual | pdf | text | image
+    ph: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ec: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    oc: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    n: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    p: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    k: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    zn: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    fe: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    s: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    b: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    extracted_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    recommendations_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    request_id: Mapped[str] = mapped_column(String(64), index=True)
+    endpoint: Mapped[str] = mapped_column(String(128))
+    user_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    status_code: Mapped[int] = mapped_column(Integer, default=200)
+    latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    details_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

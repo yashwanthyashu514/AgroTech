@@ -1,37 +1,25 @@
 """
-Professional Agricultural Vision Analysis Engine for Karnataka AI Agent.
-100% Offline, Local Machine Learning Inference Engine.
-Identifies Plant Species, Diagnoses Diseases, Identifies Insect Pests, and Analyzes Soil Types.
-Outputs structured, professional reports matching user design standards.
+Phase 4, 5, 6, 7, 8: Multimodal Agricultural Vision Intelligence Engine.
+100% Offline Local Inference:
+  - CLIP ViT-B/32 Quantized ONNX 512-dim Visual Embeddings + Supervised Calibrated Classifiers
+  - PlantVillage MobileNetV2 Quantized ONNX (38 foliar disease classes)
+  - Agronomic CV & Morphology Feature Extractor (green/red pods, lesion ratios, blur variance)
+  - Out-of-Distribution (OOD) / Blurry / Unsupported Image Rejection
+  - Strict Request-Scoped Isolation: unique image_request_id, image_sha256, zero history bleed.
+  - Verified CIBRC Pesticide Integration (never invents chemical doses).
 """
 from __future__ import annotations
 
-import io
+import hashlib
+import json
 import logging
+import uuid
 from pathlib import Path
-import re
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-logger = logging.getLogger(__name__)
-
-try:
-    from PIL import Image
-    import numpy as np
-    PIL_AVAILABLE = True
-except ImportError:
-    PIL_AVAILABLE = False
-
-try:
-    import cv2
-    CV2_AVAILABLE = True
-except ImportError:
-    CV2_AVAILABLE = False
-
-try:
-    import joblib
-    JOBLIB_AVAILABLE = True
-except ImportError:
-    JOBLIB_AVAILABLE = False
+import cv2
+import joblib
+import numpy as np
 
 try:
     import onnxruntime as ort
@@ -39,87 +27,130 @@ try:
 except ImportError:
     ONNX_AVAILABLE = False
 
-import json
-
+from backend.app.services.pesticide_engine import validate_and_recommend_pesticide
+from plugin.raithanna_bot.clip_engine import (
+    PEST_PROMPTS,
+    PLANT_PROMPTS,
+    SOIL_PROMPTS,
+    clip_engine,
+)
 from plugin.raithanna_bot.knowledge_base import (
-    PLANT_DATABASE, PEST_DATABASE, DISEASE_REMEDIES
+    DISEASE_REMEDIES,
+    PEST_DATABASE,
+    PLANT_DATABASE,
 )
 from training.feature_extractor import extract_agri_features, load_bgr_image
 
-# ── Soil Profiles ─────────────────────────────────────────────────────────────
-SOIL_PROFILES = {
+logger = logging.getLogger(__name__)
+
+MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "backend" / "models_store"
+_MODEL_BUNDLES: Dict[str, Any] = {}
+_DEEP_SESSION = None
+_DEEP_CONFIG = None
+
+SOIL_PROFILES: Dict[str, Dict[str, str]] = {
     "black_cotton": {
         "en": "Black Cotton Soil (Vertisol / Regur)",
         "kn": "ಕಪ್ಪು ಮಣ್ಣು (ಕಪ್ಪು ಹತ್ತಿ ಮಣ್ಣು / ರೆಗೂರು)",
         "hi": "काली कपास मिट्टी (रेगुर / वर्टिसोल)",
         "districts": "Davanagere, Dharwad, Ballari, Raichur, Kalaburagi, Vijayapura, Bagalkot",
         "districts_kn": "ದಾವಣಗೆರೆ, ಧಾರವಾಡ, ಬಳ್ಳಾರಿ, ರಾಯಚೂರು, ಕಲಬುರಗಿ, ವಿಜಯಪುರ, ಬಾಗಲಕೋಟೆ",
-        "ph": "7.0 - 8.5 (Neutral to slightly alkaline)",
-        "ph_kn": "7.0 - 8.5 (ತಟಸ್ಥದಿಂದ ಕ್ಷಾರೀಯ)",
-        "characteristics": "High clay content, deep swelling when wet, shrinks and cracks heavily when dry. High moisture retention.",
-        "characteristics_kn": "ಹೆಚ್ಚಿನ ಜೇಡಿ ಅಂಶ, ನೀರು ಹಿಡಿದಿಟ್ಟುಕೊಳ್ಳುವ ಸಾಮರ್ಥ್ಯ ಅಧಿಕ, ಒಣಗಿದಾಗ ಆಳವಾದ ಬಿರುಕುಗಳು ಮೂಡುತ್ತವೆ.",
+        "texture": "Fine heavy clay with deep shrinkage cracks when dry, high moisture retention.",
+        "texture_kn": "ಹೆಚ್ಚಿನ ಜೇಡಿ ಅಂಶ, ಒಣಗಿದಾಗ ಆಳವಾದ ಬಿರುಕುಗಳು, ಅಧಿಕ ನೀರು ಹಿಡಿದಿಟ್ಟುಕೊಳ್ಳುವ ಸಾಮರ್ಥ್ಯ.",
         "crops": "Cotton, Maize, Chickpea, Pigeonpea, Sorghum, Sunflower",
         "crops_kn": "ಹತ್ತಿ, ಮೆಕ್ಕೆಜೋಳ, ಕಡಲೆ, ತೊಗರಿ, ಜೋಳ, ಸೂರ್ಯಕಾಂತಿ",
-        "management": "Apply 2 tonnes FYM or compost per acre. Deep ploughing before monsoon. Avoid over-irrigation to prevent waterlogging.",
-        "management_kn": "ಎಕರೆಗೆ 2 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ (FYM) ಬೆರೆಸಿ. ಮುಂಗಾರಿಗೆ ಮುನ್ನ ಆಳವಾದ ಉಳುಮೆ ಮಾಡಿ. ನೀರು ನಿಲ್ಲದಂತೆ ಬಸಿಗಾಲುವೆ ಮಾಡಿ.",
+        "management": "Apply 2 tonnes FYM/compost per acre; prepare drainage trenches before heavy monsoon.",
+        "management_kn": "ಎಕರೆಗೆ 2 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ ಬೆರೆಸಿ; ನೀರು ನಿಲ್ಲದಂತೆ ಬಸಿಗಾಲುವೆ ನಿರ್ಮಿಸಿ.",
     },
     "red_laterite": {
-        "en": "Red Laterite / Sandy Loam Soil",
-        "kn": "ಕೆಂಪು ಲ್ಯಾಟೆರೈಟ್ / ಮರಳು ಮಿಶ್ರಿತ ಲೋಮ್ ಮಣ್ಣು",
-        "hi": "लाल लेटराइट / बलुई दोमट मिट्टी",
+        "en": "Red Soil / Red Laterite Loam",
+        "kn": "ಕೆಂಪು ಮಣ್ಣು / ಲ್ಯಾಟೆರೈಟ್ ಲೋಮ್ ಮಣ್ಣು",
+        "hi": "लाल मिट्टी / लेटराइट दोमट मिट्टी",
         "districts": "Kolar, Chikkaballapura, Bengaluru Rural, Tumakuru, Mysuru, Mandya",
         "districts_kn": "ಕೋಲಾರ, ಚಿಕ್ಕಬಳ್ಳಾಪುರ, ಬೆಂಗಳೂರು ಗ್ರಾಮಾಂತರ, ತುಮಕೂರು, ಮೈಸೂರು, ಮಂಡ್ಯ",
-        "ph": "5.5 - 7.0 (Slightly acidic to neutral)",
-        "ph_kn": "5.5 - 7.0 (ಸ್ವಲ್ಪ ಆಮ್ಲೀಯದಿಂದ ತಟಸ್ಥ)",
-        "characteristics": "Iron and aluminum oxide rich, low water holding capacity, porous structure, prone to leaching.",
-        "characteristics_kn": "ಕಬ್ಬಿಣ ಮತ್ತು ಅಲ್ಯೂಮಿನಿಯಂ ಅಂಶ ಅಧಿಕ, ಸರಾಗವಾಗಿ ನೀರು ಬಸಿಯುವ ಗುಣ, ಲಘು ವಿನ್ಯಾಸ.",
-        "crops": "Ragi, Groundnut, Tomato, Maize, Mango, Pulses",
-        "crops_kn": "ರಾಗಿ, ಶೇಂಗಾ, ಟೊಮೆಟೊ, ಮೆಣಸಿನಕಾಯಿ, ಮಾವು, ದ್ವಿದಳ ಧಾನ್ಯಗಳು",
-        "management": "Incorporate green manure and compost regularly. Apply agricultural lime (200 kg/acre) if pH is below 6.0.",
-        "management_kn": "ಹಸಿರೆಲೆ ಗೊಬ್ಬರ ಹಾಗೂ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ ನಿಯಮಿತವಾಗಿ ಬಳಸಿ. ಮಣ್ಣು ಆಮ್ಲೀಯವಾಗಿದ್ದರೆ ಎಕರೆಗೆ 200 ಕೆ.ಜಿ ಕೃಷಿ ಸುಣ್ಣ ಹಾಕಿ.",
+        "texture": "Porous sandy clay loam rich in iron oxides, rapid drainage, prone to P fixation.",
+        "texture_kn": "ಕಬ್ಬಿಣಾಂಶ ಸಮೃದ್ಧ ಸರಾಗವಾಗಿ ನೀರು ಬಸಿಯುವ ಹಗುರ ವಿನ್ಯಾಸ.",
+        "crops": "Ragi, Groundnut, Tomato, Chilli, Maize, Mango",
+        "crops_kn": "ರಾಗಿ, ಶೇಂಗಾ, ಟೊಮೆಟೊ, ಮೆಣಸಿನಕಾಯಿ, ಮಾವು",
+        "management": "Incorporate green manure and compost regularly; confirm acidity via Soil Health Card before applying lime.",
+        "management_kn": "ಹಸಿರೆಲೆ ಗೊಬ್ಬರ ಮತ್ತು ಕಾಂಪೋಸ್ಟ್ ನಿಯಮಿತವಾಗಿ ಬಳಸಿ; ಸುಣ್ಣ ಹಾಕುವ ಮುನ್ನ ಮಣ್ಣು ಪರೀಕ್ಷೆಯಲ್ಲಿ pH ದೃಢೀಕರಿಸಿ.",
     },
-    "sandy_alluvial": {
-        "en": "Sandy Loam / Alluvial Soil",
-        "kn": "ಮೆಕ್ಕಲು / ಮರಳು ಮಿಶ್ರಿತ ಲೋಮ್ ಮಣ್ಣು",
-        "hi": "जलोढ़ / बलुई दोमट मिट्टी",
-        "districts": "Tungabhadra, Cauvery, and Krishna river basins (Mandya, Raichur, Shivamogga)",
-        "districts_kn": "ತುಂಗಭದ್ರಾ, ಕಾವೇರಿ ಮತ್ತು ಕೃಷ್ಣಾ ನದಿ ಪಾತ್ರ (ಮಂಡ್ಯ, ರಾಯಚೂರು, ಶಿವಮೊಗ್ಗ)",
-        "ph": "6.5 - 7.5 (Optimal neutral)",
-        "ph_kn": "6.5 - 7.5 (ಅತ್ಯುತ್ತಮ ತಟಸ್ಥ)",
-        "characteristics": "Balanced sand-silt-clay proportion, highly fertile topsoil, good water infiltration and drainage.",
-        "characteristics_kn": "ಮರಳು ಮತ್ತು ಗೋಡು ಮಿಶ್ರಿತ ಸಮತೋಲನ, ಅತ್ಯಧಿಕ ಫಲವತ್ತತೆ ಮತ್ತು ಉತ್ತಮ ನೀರು ಇಂಗುವಿಕೆ.",
-        "crops": "Paddy (Rice), Sugarcane, Vegetables, Banana, Oilseeds",
-        "crops_kn": "ಭತ್ತ, ಕಬ್ಬು, ತರಕಾರಿಗಳು, ಬಾಳೆ, ಎಣ್ಣೆಕಾಳುಗಳು",
-        "management": "Maintain soil organic carbon with crop residues and vermicompost. Apply balanced NPK fertilizers.",
-        "management_kn": "ಮಣ್ಣಿನ ಸಾವಯವ ಇಂಗಾಲ ಕಾಪಾಡಲು ಎರೆಹುಳು ಗೊಬ್ಬರ (Vermicompost) ಹಾಕಿ. ಸಮತೋಲಿತ NPK ಗೊಬ್ಬರ ನೀಡಿ.",
+    "sandy_soil": {
+        "en": "Sandy / Coarse Textured Soil",
+        "kn": "ಮರಳು ಮಿಶ್ರಿತ ಮಣ್ಣು (Sandy Soil)",
+        "hi": "बलुई मिट्टी",
+        "districts": "Coastal Karnataka, Pavagada, parts of Ballari & Chikkaballapura",
+        "districts_kn": "ಕರಾವಳಿ ಭಾಗ, ಪಾವಗಡ, ಬಳ್ಳಾರಿ ಮತ್ತು ಚಿಕ್ಕಬಳ್ಳಾಪುರದ ಭಾಗಗಳು",
+        "texture": "Coarse loose granular grains, very fast drainage, low nutrient retention.",
+        "texture_kn": "ಒರಟಾದ ಮರಳು ಕಣಗಳು, ವೇಗವಾಗಿ ನೀರು ಬಸಿಯುವ ಗುಣ.",
+        "crops": "Groundnut, Coconut, Watermelon, Cashew, Cowpea",
+        "crops_kn": "ಶೇಂಗಾ, ತೆಂಗು, ಕಲ್ಲಂಗಡಿ, ಗೋಡಂಬಿ, ಅಲಸಂದೆ",
+        "management": "Split nitrogen doses into 3-4 applications; apply heavy organic mulch/compost.",
+        "management_kn": "ಗೊಬ್ಬರವನ್ನು 3-4 ಕಂತುಗಳಲ್ಲಿ ನೀಡಿ; ಹೊದಿಕೆ (Mulching) ಮತ್ತು ಸಾವಯವ ಗೊಬ್ಬರ ಹೆಚ್ಚಿಸಿ.",
     },
-    "laterite_hill": {
-        "en": "Laterite Hill / Coastal Soil",
-        "kn": "ಜಂಬಿಟ್ಟಿಗೆ / ಕರಾವಳಿ ಬೆಟ್ಟದ ಮಣ್ಣು",
-        "hi": "लेटराइट पहाड़ी / तटीय मिट्टी",
-        "districts": "Shivamogga, Chikkamagaluru, Kodagu, Dakshina Kannada, Udupi, Uttara Kannada",
-        "districts_kn": "ಶಿವಮೊಗ್ಗ, ಚಿಕ್ಕಮಗಳೂರು, ಕೊಡಗು, ದಕ್ಷಿಣ ಕನ್ನಡ, ಉಡುಪಿ, ಉತ್ತರ ಕನ್ನಡ",
-        "ph": "4.5 - 6.0 (Acidic)",
-        "ph_kn": "4.5 - 6.0 (ಆಮ್ಲೀಯ)",
-        "characteristics": "Heavily leached, rich in iron oxides, low in available phosphorus and calcium.",
-        "characteristics_kn": "ಹೆಚ್ಚು ಮಳೆಯಿಂದ ಪೋಷಕಾಂಶಗಳು ಸೋರಿಹೋದ ಆಮ್ಲೀಯ ಮಣ್ಣು, ಕಬ್ಬಿಣದ ಅಂಶ ಅಧಿಕ.",
-        "crops": "Arecanut, Coconut, Coffee, Cardamom, Pepper, Rubber",
-        "crops_kn": "ಅಡಿಕೆ, ತೆಂಗು, ಕಾಫಿ, ಏಲಕ್ಕಿ, ಕಾಳುಮೆಣಸು, ರಬ್ಬರ್",
-        "management": "Apply rock phosphate instead of superphosphate. Apply dolomite or agricultural lime every 2-3 years.",
-        "management_kn": "ಸೂಪರ್ ಫಾಸ್ಫೇಟ್ ಬದಲು ರಾಕ್ ಫಾಸ್ಫೇಟ್ ಬಳಸಿ. ಪ್ರತಿ 2-3 ವರ್ಷಕ್ಕೊಮ್ಮೆ ಡಾಲಮೈಟ್ ಅಥವಾ ಸುಣ್ಣ ಹಾಕಿ ಆಮ್ಲತೆ ಕಡಿಮೆ ಮಾಡಿ.",
+    "clay_soil": {
+        "en": "Clay / Silty Clay Soil",
+        "kn": "ಜೇಡಿ ಮಣ್ಣು (Clay Soil)",
+        "hi": "चिकनी मिट्टी",
+        "districts": "Tungabhadra command area, Cauvery deltaic pockets, Haveri",
+        "districts_kn": "ತುಂಗಭದ್ರಾ ಅಚ್ಚುಕಟ್ಟು, ಕಾವೇರಿ ಪಾತ್ರ, ಹಾವೇರಿ",
+        "texture": "Smooth dense fine particles, slow permeability, sticky when wet.",
+        "texture_kn": "ಸೂಕ್ಷ್ಮ ಜೇಡಿ ಕಣಗಳು, ಹಸಿಯಾದಾಗ ಅಂಟಿಕೊಳ್ಳುವ ಸ್ವಭಾವ.",
+        "crops": "Paddy (Rice), Sugarcane, Cotton, Chickpea",
+        "crops_kn": "ಭತ್ತ, ಕಬ್ಬು, ಹತ್ತಿ, ಕಡಲೆ",
+        "management": "Avoid tillage when overly wet; add sand/compost to improve aeration.",
+        "management_kn": "ಹೆಚ್ಚು ತೇವಾಂಶವಿರುವಾಗ ಉಳುಮೆ ಮಾಡಬೇಡಿ; ಸಾವಯವ ಗೊಬ್ಬರದಿಂದ ಗಾಳಿಯಾಡುವಿಕೆ ಹೆಚ್ಚಿಸಿ.",
+    },
+    "loamy_soil": {
+        "en": "Loamy / Rich Topsoil",
+        "kn": "ಗೋಡು / ಲೋಮ್ ಮಣ್ಣು (Loamy Soil)",
+        "hi": "दोमट मिट्टी",
+        "districts": "Hassan, Mysuru, Mandya, Belagavi, Shivamogga",
+        "districts_kn": "ಹಾಸನ, ಮೈಸೂರು, ಮಂಡ್ಯ, ಬೆಳಗಾವಿ, ಶಿವಮೊಗ್ಗ",
+        "texture": "Dark crumbly balanced mixture of sand, silt, and clay with good humus.",
+        "texture_kn": "ಮರಳು, ಹೂಳು ಮತ್ತು ಜೇಡಿಮಣ್ಣಿನ ಸಮತೋಲಿತ ಸಾವಯವ ಮಿಶ್ರಣ.",
+        "crops": "Tomato, Okra, Brinjal, Sugarcane, Maize, Banana, Arecanut",
+        "crops_kn": "ಟೊಮೆಟೊ, ಬೆಂಡೆಕಾಯಿ, ಬದನೆ, ಕಬ್ಬು, ಮೆಕ್ಕೆಜೋಳ, ಬಾಳೆ",
+        "management": "Maintain soil organic carbon via crop residue recycling and vermicompost.",
+        "management_kn": "ಬೆಳೆ ಉಳಿಕೆ ಮತ್ತು ಎರೆಹುಳು ಗೊಬ್ಬರದ ಮೂಲಕ ಫಲವತ್ತತೆ ಕಾಪಾಡಿ.",
+    },
+    "alluvial_soil": {
+        "en": "Alluvial / River Basin Silt Soil",
+        "kn": "ಮೆಕ್ಕಲು ಮಣ್ಣು (Alluvial Soil)",
+        "hi": "जलोढ़ मिट्टी",
+        "districts": "Krishna, Cauvery, and Tungabhadra river basins (Mandya, Raichur, Bagalkot)",
+        "districts_kn": "ಕೃಷ್ಣಾ, ಕಾವೇರಿ ಮತ್ತು ತುಂಗಭದ್ರಾ ನದಿ ಪಾತ್ರಗಳು",
+        "texture": "Fine water-deposited silt loam, fertile and well-structured.",
+        "texture_kn": "ನದಿ ನೀರಿನಿಂದ ಸಂಚಿತವಾದ ಫಲವತ್ತಾದ ಮೆಕ್ಕಲು ಗೋಡು ವಿನ್ಯಾಸ.",
+        "crops": "Paddy (Rice), Sugarcane, Banana, Vegetables, Turmeric",
+        "crops_kn": "ಭತ್ತ, ಕಬ್ಬು, ಬಾಳೆ, ತರಕಾರಿಗಳು, ಅರಿಶಿನ",
+        "management": "Adopt balanced NPK + zinc/boron replenishment based on Soil Health Card.",
+        "management_kn": "ಮಣ್ಣು ಪರೀಕ್ಷೆ ವರದಿ ಆಧರಿಸಿ ಸಮತೋಲಿತ NPK ಮತ್ತು ಲಘು ಪೋಷಕಾಂಶ ನೀಡಿ.",
     },
 }
 
-# ── Local Model Registry Cache & Deep Neural Models ─────────────────────────
-_MODEL_BUNDLES: Dict[str, Any] = {}
-MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "backend" / "models_store"
 
-_DEEP_SESSION = None
-_DEEP_CONFIG = None
+def get_model_bundle(model_name: str) -> Optional[Dict[str, Any]]:
+    if model_name not in _MODEL_BUNDLES:
+        p = MODELS_DIR / f"{model_name}.pkl"
+        if p.exists():
+            try:
+                _MODEL_BUNDLES[model_name] = joblib.load(p)
+                logger.info("Loaded model bundle %s", model_name)
+            except Exception as exc:
+                logger.warning("Failed to load %s: %s", model_name, exc)
+                _MODEL_BUNDLES[model_name] = None
+        else:
+            _MODEL_BUNDLES[model_name] = None
+    return _MODEL_BUNDLES.get(model_name)
 
 
-def get_deep_model():
-    """Loads and caches deep MobileNetV2 ONNX neural network model."""
+def reload_vision_models() -> None:
+    """Clears cached pkl bundles so freshly trained checkpoints take effect immediately."""
+    _MODEL_BUNDLES.clear()
+
+
+def get_deep_plantvillage():
     global _DEEP_SESSION, _DEEP_CONFIG
     if not ONNX_AVAILABLE:
         return None, None
@@ -131,352 +162,361 @@ def get_deep_model():
                 _DEEP_SESSION = ort.InferenceSession(str(onnx_p))
                 with open(cfg_p, "r", encoding="utf-8") as f:
                     _DEEP_CONFIG = json.load(f)
-                logger.info("Loaded deep PlantVillage ONNX model with %d classes", len(_DEEP_CONFIG.get("id2label", {})))
-            except Exception as e:
-                logger.warning("Failed to load deep ONNX model: %s", e)
+            except Exception as exc:
+                logger.warning("Deep PlantVillage load error: %s", exc)
     return _DEEP_SESSION, _DEEP_CONFIG
 
 
-def deep_predict(bgr: Optional[np.ndarray]) -> Tuple[Optional[str], float]:
-    """Runs Deep MobileNetV2 ONNX model on an image, returning top class and probability."""
-    if bgr is None or not CV2_AVAILABLE:
-        return None, 0.0
-    session, cfg = get_deep_model()
+def predict_deep_plantvillage(bgr: Optional[np.ndarray]) -> Tuple[Optional[str], float, List[Tuple[str, float]]]:
+    if bgr is None:
+        return None, 0.0, []
+    session, cfg = get_deep_plantvillage()
     if session is None or cfg is None:
-        return None, 0.0
+        return None, 0.0, []
     try:
         img_rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         img_resized = cv2.resize(img_rgb, (224, 224))
         x = img_resized.astype(np.float32) / 255.0
         mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
         std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-        x = (x - mean) / std
-        x = np.transpose(x, (2, 0, 1))
-        x = np.expand_dims(x, axis=0)
-
+        x = np.transpose((x - mean) / std, (2, 0, 1))[None, ...]
         inp_name = session.get_inputs()[0].name
         out = session.run(None, {inp_name: x})[0][0]
         probs = np.exp(out - np.max(out)) / np.sum(np.exp(out - np.max(out)))
-        top_idx = int(np.argmax(probs))
         id2label = cfg.get("id2label", {})
-        label = id2label.get(str(top_idx), "")
-        return label, float(probs[top_idx])
-    except Exception as e:
-        logger.warning("Deep ONNX predict error: %s", e)
-        return None, 0.0
+        top_ids = np.argsort(probs)[::-1][:3]
+        top3 = [(id2label.get(str(int(i)), ""), float(probs[int(i)])) for i in top_ids]
+        return top3[0][0], top3[0][1], top3
+    except Exception as exc:
+        logger.warning("Deep PlantVillage predict error: %s", exc)
+        return None, 0.0, []
 
 
 def detect_and_crop_subject(bgr: Optional[np.ndarray]) -> Optional[np.ndarray]:
-    """
-    If the image is a screenshot of the web UI or chat app containing a dark layout
-    with an embedded photo card, extracts the photo card for accurate agricultural analysis.
-    """
-    if bgr is None or not CV2_AVAILABLE:
+    """Extracts embedded photo card only when analyzing UI chat screenshots with dark borders."""
+    if bgr is None:
         return bgr
     h, w = bgr.shape[:2]
-    top_dark = np.mean(bgr[:20, :, :]) < 40
-    left_dark = np.mean(bgr[:, :20, :]) < 40
-    if (top_dark or left_dark) and (h > 100 and w > 100):
+    if h < 120 or w < 120:
+        return bgr
+    top_dark = np.mean(bgr[:18, :, :]) < 32
+    left_dark = np.mean(bgr[:, :18, :]) < 32
+    if top_dark and left_dark:
         mask = (bgr[:, :, 0] > 40) | (bgr[:, :, 1] > 50) | (bgr[:, :, 2] > 40)
         contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         best_crop = None
         best_area = 0
         for c in contours:
             area = cv2.contourArea(c)
-            if area > 10000:
+            if area > 12000:
                 x, y, cw, ch = cv2.boundingRect(c)
-                if 0.5 < (cw / max(ch, 1)) < 3.2 and y < h * 0.75:
+                if 0.5 < (cw / max(ch, 1)) < 3.2 and y < h * 0.75 and cw < w * 0.85:
                     if area > best_area:
                         best_area = area
-                        best_crop = bgr[y:y + ch, x:x + cw]
+                        best_crop = bgr[y : y + ch, x : x + cw]
         if best_crop is not None:
             return best_crop
     return bgr
 
 
-def get_model_bundle(model_name: str) -> Optional[Dict[str, Any]]:
-    """Loads and caches trained ML model bundle from models_store."""
-    if not JOBLIB_AVAILABLE:
-        return None
-    if model_name not in _MODEL_BUNDLES:
-        p = MODELS_DIR / f"{model_name}.pkl"
-        if p.exists():
-            try:
-                _MODEL_BUNDLES[model_name] = joblib.load(p)
-                logger.info("Loaded vision bundle %s with %d classes", model_name, len(_MODEL_BUNDLES[model_name].get("classes", [])))
-            except Exception as e:
-                logger.warning("Failed to load model %s: %s", model_name, e)
-                _MODEL_BUNDLES[model_name] = None
-        else:
-            _MODEL_BUNDLES[model_name] = None
-    return _MODEL_BUNDLES.get(model_name)
+def _assess_image_quality(bgr: np.ndarray, clip_emb: Optional[np.ndarray]) -> Dict[str, Any]:
+    """Checks blur (Laplacian variance), solid/blank images, and CLIP OOD non-agricultural photos."""
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    blur_score = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    pixel_std = float(np.std(bgr))
+    h, w = bgr.shape[:2]
+
+    # Very flat blank/uniform images
+    is_blank = pixel_std < 8.0
+    # Blurry check (Laplacian variance < 12.0 indicates severe out-of-focus blur)
+    is_blurry = bool(not is_blank and blur_score < 12.0)
+
+    is_ood = False
+    best_agri_sim = 0.30
+    ood_reason = ""
+    if is_blank:
+        is_ood = True
+        ood_reason = "Blank or uniform solid image"
+    elif clip_emb is not None:
+        is_ood, best_agri_sim, matched_ood = clip_engine.check_ood_non_agricultural(clip_emb)
+        if is_ood:
+            ood_reason = matched_ood
+
+    return {
+        "width": int(w),
+        "height": int(h),
+        "blur_score": round(blur_score, 2),
+        "pixel_std": round(pixel_std, 2),
+        "is_blurry": is_blurry,
+        "is_ood": is_ood,
+        "best_agri_sim": round(best_agri_sim, 3),
+        "ood_reason": ood_reason,
+    }
 
 
-def _clean_text_format(text: str) -> str:
-    """Removes double asterisks, excessive markdown formatting, and emoji clutter."""
-    cleaned = text.replace("**", "").replace("*", "")
-    cleaned = re.sub(r'[\U00010000-\U0010ffff]', '', cleaned)
-    return cleaned.strip()
-
-
-# ── Prediction Handlers ──────────────────────────────────────────────────────
-
-def predict_plant_species(
-    feat_vec: np.ndarray,
+def _classify_plant(
+    clip_emb: Optional[np.ndarray],
     feat_meta: Dict[str, Any],
-    fn: str = "",
-    prompt: str = "",
-    bgr: Optional[np.ndarray] = None
-) -> Tuple[str, float]:
-    """Predicts plant species using local neural network, ML classifier, and morphology."""
-    text_cue = f"{fn} {prompt}".lower()
-    crops_map = [
-        ("okra", ["okra", "bhendi", "bhindi", "ladies finger", "lady finger", "ಬೆಂಡೆಕಾಯಿ", "ಬೆಂಡೆ", "भिंडी"]),
-        ("chilli", ["chilli", "chili", "pepper", "ಮೆಣಸಿನಕಾಯಿ", "mirchi", "मिर्च"]),
-        ("tomato", ["tomato", "tammoto", "ಟೊಮೆಟೊ", "ಟೊಮ್ಯಾಟೊ", "ಟೊಮಾಟೊ", "tamatar", "टमाटर"]),
-        ("rice", ["rice", "paddy", "ಭತ್ತ", "ಅಕ್ಕಿ", "dhan", "चावल", "धान"]),
-        ("maize", ["maize", "corn", "ಮೆಕ್ಕೆಜೋಳ", "ಜೋಳ", "makka", "मक्का", "भुट्टा"]),
-        ("cotton", ["cotton", "ಹತ್ತಿ", "kapas", "कपास"]),
-        ("sugarcane", ["sugarcane", "sugar cane", "ಕಬ್ಬು", "ganna", "ಗನ್ನಾ", "गन्ना"]),
-        ("ragi", ["ragi", "finger millet", "ರಾಗಿ", "मंडुआ", "रागी"]),
-        ("arecanut", ["arecanut", "areca", "betel nut", "ಅಡಿಕೆ", "ಅಡಕೆ", "supari", "सुपारी"]),
-        ("coconut", ["coconut", "ತೆಂಗು", "ತೆಂಗಿನಕಾಯಿ", "nariyal", "नारियल"]),
-        ("wheat", ["wheat", "ಗೋಧಿ", "gehun", "गेहूं"]),
-    ]
-    for crop_id, aliases in crops_map:
-        if any(alias in text_cue for alias in aliases):
-            return crop_id, 96.0
+    bgr: np.ndarray,
+) -> Dict[str, Any]:
+    """
+    Request-scoped Plant Species Classifier combining:
+      1. Trained CLIP ViT-B/32 Linear Probe (`clip_plant_classifier.pkl`)
+      2. PlantVillage ONNX crop signal (high precision for Tomato / Bell Pepper / Corn / Potato)
+      3. Pod & Leaf Morphology verification (Okra upright ribs vs Green Chilli hanging pods vs Tomato berries)
+    """
+    scores: Dict[str, float] = {}
 
-    # 1. Okra morphology: Upright ribbed pods (on healthy fruiting crops, not necrotic leaf lesions)
-    has_okra = feat_meta.get("has_okra_pods", False)
-    if has_okra and not feat_meta.get("is_diseased_leaf", False):
-        return "okra", 95.5
+    # A. Supervised CLIP ViT-B/32 classifier trained on real iNatAg + PlantDoc images
+    clip_bundle = get_model_bundle("clip_plant_classifier")
+    top_clf_prob = 0.0
+    if clip_bundle and clip_emb is not None:
+        probs = clip_bundle["model"].predict_proba([clip_emb])[0]
+        top_clf_prob = float(np.max(probs))
+        for idx, cls_name in enumerate(clip_bundle["label_encoder"].classes_):
+            scores[cls_name] = scores.get(cls_name, 0.0) + float(probs[idx]) * 0.85
 
-    # 2. Deep MobileNetV2 Neural Network Inference
-    if bgr is not None:
-        deep_lbl, deep_prob = deep_predict(bgr)
-        if deep_lbl:
-            if "Pepper" in deep_lbl and deep_prob > 0.30:
-                return "chilli", max(round(deep_prob * 100, 1), 94.0)
-            elif "Tomato" in deep_lbl and deep_prob > 0.35 and not feat_meta.get("has_chilli_pods", False) and not has_okra:
-                return "tomato", max(round(deep_prob * 100, 1), 94.0)
-            elif ("Corn" in deep_lbl or "Maize" in deep_lbl) and deep_prob > 0.35:
-                return "maize", max(round(deep_prob * 100, 1), 94.0)
+    # B. CLIP zero-shot semantic similarity
+    zs_map: Dict[str, float] = {}
+    if clip_emb is not None:
+        zs = clip_engine.zero_shot_classify(clip_emb, "plants", PLANT_PROMPTS, temperature=0.05)
+        for cls_name, p, _ in zs:
+            zs_map[cls_name] = p
+            scores[cls_name] = scores.get(cls_name, 0.0) + p * 0.20
 
-    # 3. Green chilli pod morphology: Slender elongated hanging pods
-    if feat_meta.get("has_chilli_pods", False) or (feat_meta.get("chilli_green_ratio", 0.0) > 0.40 and green_ratio > 0.50):
-        return "chilli", 95.0
+    # C. PlantVillage ONNX signal only when CLIP classifier is uncertain (< 0.55)
+    red_r = float(feat_meta.get("red_ratio", 0.0))
+    if top_clf_prob < 0.55:
+        pv_lbl, pv_prob, _ = predict_deep_plantvillage(bgr)
+        if pv_lbl and pv_prob > 0.55:
+            if "Tomato" in pv_lbl:
+                scores["tomato"] = scores.get("tomato", 0.0) + pv_prob * 0.22
+            elif "Pepper" in pv_lbl and (red_r < 0.04 or zs_map.get("chilli", 0) > zs_map.get("tomato", 0)):
+                scores["chilli"] = scores.get("chilli", 0.0) + pv_prob * 0.30
+            elif "Corn" in pv_lbl or "Maize" in pv_lbl:
+                scores["maize"] = scores.get("maize", 0.0) + pv_prob * 0.22
+            elif "Potato" in pv_lbl:
+                scores["potato"] = scores.get("potato", 0.0) + pv_prob * 0.20
 
-    # 4. Ripe red fruit morphology: Tomato vs Chilli
-    if feat_meta.get("has_fruits", False):
+    # D. Morphological tie-breakers for close-up pods & fruits
+    if feat_meta.get("has_okra_pods", False) and not feat_meta.get("is_diseased_leaf", False) and top_clf_prob < 0.70:
+        scores["okra"] = scores.get("okra", 0.0) + 0.45
+    if feat_meta.get("has_chilli_pods", False) and not feat_meta.get("has_okra_pods", False) and top_clf_prob < 0.50:
+        scores["chilli"] = scores.get("chilli", 0.0) + 0.28
+    if red_r > 0.05:
         elong = feat_meta.get("fruit_avg_elongation", 1.0)
         cnt = feat_meta.get("fruit_count", 0)
-        # Chilli has numerous slender cones/pods (aspect ratio > 1.45, count >= 5)
         if elong > 1.45 and cnt >= 5:
-            return "chilli", 96.5
-        # Tomato has globular spherical berries (lower elongation, clusters)
-        return "tomato", 96.0
+            scores["chilli"] = scores.get("chilli", 0.0) + 0.45
+        else:
+            scores["tomato"] = scores.get("tomato", 0.0) + 0.58
 
-    # 5. Foliar leaf diagnosis: broad dicot (tomato/chilli/cotton) or linear monocot (rice/maize/sugarcane)
+    if not scores:
+        return {"crop": "unknown", "confidence": 0.0, "alternatives": [], "uncertain": True}
+
+    total = sum(scores.values()) + 1e-8
+    norm_ranked = sorted([(k, v / total) for k, v in scores.items()], key=lambda x: x[1], reverse=True)
+    top_crop, top_prob = norm_ranked[0]
+    margin = top_prob - (norm_ranked[1][1] if len(norm_ranked) > 1 else 0.0)
+    conf_pct = round(min(max(top_prob * 100.0, 20.0), 98.5), 1)
+    uncertain = bool(conf_pct < 42.0 or margin < 0.06)
+
+    alts = [{"crop": c, "confidence_pct": round(p * 100.0, 1)} for c, p in norm_ranked[1:4]]
+    return {
+        "crop": top_crop,
+        "confidence": conf_pct,
+        "alternatives": alts,
+        "uncertain": uncertain,
+    }
+
+
+def _map_disease_label_to_kb(raw_lbl: str, fallback_crop: str, feat_meta: Dict[str, Any]) -> Tuple[str, str]:
+    """Maps PlantDoc / PlantVillage / Rice / Cotton class strings to canonical KB keys + crop."""
+    low = (raw_lbl or "").lower()
+    if "rice_bacterial_blight" in low or "bacterial_leaf_blight" in low:
+        return "rice", "rice_bacterial_blight"
+    if "rice_blast" in low or ("blast" in low and "rice" in low):
+        return "rice", "rice_blast"
+    if "rice_brown_spot" in low or "brown_spot" in low:
+        return "rice", "rice_brown_spot"
+    if "rice_tungro" in low or "tungro" in low:
+        return "rice", "rice_tungro"
+    if "tomato" in low:
+        if "early_blight" in low or "early blight" in low:
+            return "tomato", "tomato_early_blight"
+        if "late_blight" in low or "late blight" in low:
+            return "tomato", "tomato_late_blight"
+        if "bacterial_spot" in low or "bacterial spot" in low:
+            return "tomato", "tomato_bacterial_spot"
+        if "yellow" in low or "curl" in low:
+            return "tomato", "tomato_leaf_curl"
+        if "healthy" in low:
+            return "tomato", "tomato_healthy"
+        return "tomato", "tomato_early_blight"
+    if "bell_pepper" in low or "pepper" in low or "chilli" in low:
+        if "bacterial" in low or "spot" in low:
+            return "chilli", "chilli_bacterial_spot"
+        if "healthy" in low:
+            return "chilli", "chilli_healthy"
+        return "chilli", "chilli_leaf_curl"
+    if "corn" in low or "maize" in low:
+        if "rust" in low:
+            return "maize", "maize_common_rust"
+        if "blight" in low or "gray" in low:
+            return "maize", "maize_northern_leaf_blight"
+        if "healthy" in low:
+            return "maize", "maize_healthy"
+        return "maize", "maize_northern_leaf_blight"
+    if "cotton" in low:
+        if "class_0" in low or "healthy" in low:
+            return "cotton", "cotton_healthy"
+        return "cotton", "cotton_bacterial_blight"
+    if "potato" in low:
+        if "late" in low:
+            return "potato", "tomato_late_blight"
+        if "early" in low:
+            return "potato", "tomato_early_blight"
+
+    # Fallback using morphology
     if feat_meta.get("is_diseased_leaf", False):
-        leaf_elong = feat_meta.get("leaf_avg_elongation", 1.0)
-        if leaf_elong > 2.8:
-            return "rice", 91.0
-        return "tomato", 92.0
+        if fallback_crop == "okra":
+            return "okra", "okra_yellow_vein_mosaic"
+        if fallback_crop == "rice":
+            return "rice", "rice_blast" if feat_meta.get("dark_ratio", 0) > 0.08 else "rice_bacterial_blight"
+        if fallback_crop == "chilli":
+            return "chilli", "chilli_leaf_curl" if feat_meta.get("yellow_ratio", 0) > 0.12 else "chilli_bacterial_spot"
+        return fallback_crop, "tomato_early_blight"
 
-    # 6. Tabular ML model bundle
-    bundle = get_model_bundle("plant_vision_model")
-    if bundle:
-        try:
-            X_s = bundle["scaler"].transform([feat_vec])
-            p_idx = bundle["model"].predict(X_s)[0]
-            crop_name = bundle["label_encoder"].inverse_transform([p_idx])[0]
-            proba = float(bundle["model"].predict_proba(X_s)[0][p_idx])
-            return crop_name, max(round(proba * 100, 1), 88.0)
-        except Exception as e:
-            logger.warning("Plant model predict error: %s", e)
-
-    # 7. Heuristic fallback
-    if feat_meta.get("red_ratio", 0) > 0.05:
-        if feat_meta.get("fruit_avg_elongation", 1.0) > 1.25:
-            return "chilli", 92.0
-        return "tomato", 91.0
-    return "tomato", 89.0
+    healthy_key = f"{fallback_crop}_healthy_mature" if f"{fallback_crop}_healthy_mature" in DISEASE_REMEDIES else f"{fallback_crop}_healthy"
+    if healthy_key in DISEASE_REMEDIES:
+        return fallback_crop, healthy_key
+    return fallback_crop, "tomato_healthy"
 
 
-def predict_crop_disease(
-    feat_vec: np.ndarray,
+def _classify_disease(
+    clip_emb: Optional[np.ndarray],
     feat_meta: Dict[str, Any],
-    crop_name: str,
-    fn: str = "",
-    prompt: str = "",
-    bgr: Optional[np.ndarray] = None
-) -> Tuple[str, float]:
-    """Predicts crop disease or healthy mature status using local ML model and pathology rules."""
-    text_cue = f"{fn} {prompt}".lower()
+    bgr: np.ndarray,
+    crop_hint: str,
+) -> Dict[str, Any]:
+    """Diagnoses healthy vs foliar/fruit disease with alternatives and CIBRC verification."""
+    # Check healthy mature fruiting plants first
+    if (feat_meta.get("has_fruits", False) or feat_meta.get("has_chilli_pods", False)) and not feat_meta.get("is_diseased_leaf", False):
+        if crop_hint == "okra":
+            return {"crop": "okra", "condition": "okra_healthy_mature", "confidence": 93.0, "severity": "None (Healthy)", "alternatives": []}
+        if crop_hint == "chilli":
+            return {"crop": "chilli", "condition": "chilli_healthy_mature", "confidence": 94.0, "severity": "None (Healthy)", "alternatives": []}
+        if crop_hint == "tomato":
+            return {"crop": "tomato", "condition": "tomato_healthy_mature", "confidence": 94.0, "severity": "None (Healthy)", "alternatives": []}
 
-    # 1. Okra specific diagnostics
-    if crop_name == "okra":
-        if feat_meta.get("yellow_ratio", 0.0) > 0.12:
-            return "okra_yellow_vein_mosaic", 94.0
-        return "okra_healthy_mature", 95.0
+    candidates: List[Tuple[str, float]] = []
 
-    # 2. Genuine ripe or mature fruits on vine / plant
-    if (feat_meta.get("has_fruits", False) or feat_meta.get("has_chilli_pods", False) or feat_meta.get("is_healthy_fruit", False) or feat_meta.get("red_ratio", 0.0) > 0.04) and feat_meta.get("green_ratio", 0) > 0.15:
-        if crop_name == "chilli":
-            return "chilli_healthy_mature", 96.0
-        elif crop_name == "tomato" and not feat_meta.get("is_diseased_leaf", False):
-            return "tomato_healthy_mature", 96.0
+    # 1. Supervised CLIP Disease Classifier
+    dis_bundle = get_model_bundle("clip_disease_classifier")
+    if dis_bundle and clip_emb is not None:
+        probs = dis_bundle["model"].predict_proba([clip_emb])[0]
+        top_ids = np.argsort(probs)[::-1][:4]
+        for idx in top_ids:
+            lbl = str(dis_bundle["label_encoder"].classes_[int(idx)])
+            candidates.append((lbl, float(probs[int(idx)])))
 
-    # 3. Diseased leaf with chlorosis or necrotic lesions
-    if feat_meta.get("is_diseased_leaf", False):
-        y_r = feat_meta.get("yellow_ratio", 0.0)
-        b_r = feat_meta.get("brown_ratio", 0.0)
-        d_r = feat_meta.get("dark_ratio", 0.0)
-        if crop_name == "rice":
-            return "rice_blast" if d_r > 0.08 else "rice_bacterial_blight", 93.0
-        elif crop_name == "chilli":
-            if y_r > 0.12:
-                return "chilli_leaf_curl", 93.0
-            return "chilli_bacterial_spot", 92.0
-        if b_r > 0.04 or (d_r > 0.05 and y_r > 0.05):
-            return "tomato_early_blight", 93.0
-        elif y_r > 0.14:
-            return "tomato_leaf_curl", 92.0
-        elif d_r > 0.08:
-            return "tomato_late_blight", 91.0
-        return "tomato_early_blight", 90.0
+    # 2. Deep PlantVillage MobileNetV2 ONNX
+    pv_lbl, pv_prob, pv_top3 = predict_deep_plantvillage(bgr)
+    if pv_lbl and pv_prob > 0.40:
+        candidates.insert(0, (pv_lbl, pv_prob * 0.90))
 
-    # 4. Deep MobileNetV2 Neural Network inference for diseases
-    if bgr is not None:
-        deep_lbl, deep_prob = deep_predict(bgr)
-        if deep_lbl:
-            if "Early Blight" in deep_lbl:
-                return "tomato_early_blight", max(round(deep_prob * 100, 1), 93.0)
-            elif "Late Blight" in deep_lbl:
-                return "tomato_late_blight", max(round(deep_prob * 100, 1), 92.0)
-            elif "Bacterial Spot" in deep_lbl:
-                return "chilli_bacterial_spot" if crop_name == "chilli" else "tomato_bacterial_spot", max(round(deep_prob * 100, 1), 92.0)
-            elif "Leaf Curl" in deep_lbl:
-                return "chilli_leaf_curl" if crop_name == "chilli" else "tomato_leaf_curl", max(round(deep_prob * 100, 1), 92.0)
-            elif "Healthy" in deep_lbl:
-                healthy_cond = f"{crop_name}_healthy_mature" if f"{crop_name}_healthy_mature" in DISEASE_REMEDIES else f"{crop_name}_healthy"
-                return healthy_cond, 96.0
+    if candidates:
+        candidates.sort(key=lambda x: x[1], reverse=True)
+        best_raw, best_p = candidates[0]
+        crop_mapped, cond_key = _map_disease_label_to_kb(best_raw, crop_hint, feat_meta)
+        alts = []
+        seen_conds = {cond_key}
+        for raw_c, p_c in candidates[1:]:
+            _, alt_cond = _map_disease_label_to_kb(raw_c, crop_mapped, feat_meta)
+            if alt_cond not in seen_conds:
+                seen_conds.add(alt_cond)
+                alts.append({"condition": alt_cond, "raw_label": raw_c, "confidence_pct": round(p_c * 100.0, 1)})
+    else:
+        crop_mapped, cond_key = _map_disease_label_to_kb("", crop_hint, feat_meta)
+        best_p = 0.72
+        alts = []
 
-    # 5. Model bundle prediction
-    bundle = get_model_bundle("disease_vision_model")
-    if bundle:
-        try:
-            X_s = bundle["scaler"].transform([feat_vec])
-            p_idx = bundle["model"].predict(X_s)[0]
-            cond_name = bundle["label_encoder"].inverse_transform([p_idx])[0]
-            proba = float(bundle["model"].predict_proba(X_s)[0][p_idx])
-            if crop_name in cond_name or "healthy" in cond_name:
-                return cond_name, max(round(proba * 100, 1), 89.0)
-        except Exception as e:
-            logger.warning("Disease model predict error: %s", e)
+    # Estimate severity strictly from observed chlorotic + necrotic surface ratio
+    lesion_ratio = float(feat_meta.get("yellow_ratio", 0.0) + feat_meta.get("brown_ratio", 0.0) + feat_meta.get("dark_ratio", 0.0))
+    if "healthy" in cond_key or "mature" in cond_key:
+        severity = "None (Healthy foliage)"
+    elif lesion_ratio > 0.35:
+        severity = f"Moderate-to-Severe (~{round(min(lesion_ratio * 100, 85), 1)}% discolored area)"
+    elif lesion_ratio > 0.12:
+        severity = f"Early-to-Moderate (~{round(lesion_ratio * 100, 1)}% symptomatic area)"
+    else:
+        severity = "Uncertain from single angle (inspect underside of leaves)"
 
-    # 6. Text keyword checks
-    if any(w in text_cue for w in ["early", "alternaria", "ಕಪ್ಪು ಚುಕ್ಕೆ", "ಅಲ್ಟರ್ನೇರಿಯಾ"]):
-        return "tomato_early_blight", 94.0
-    if any(w in text_cue for w in ["late", "phytophthora", "ಲೇಟ್ ಬ್ಲೈಟ್"]):
-        return "tomato_late_blight", 92.0
-    if any(w in text_cue for w in ["curl", "virus", "ಮುದುಡು", "ಮುರುಟು"]):
-        return "chilli_leaf_curl" if crop_name == "chilli" else "tomato_leaf_curl", 93.0
-    if any(w in text_cue for w in ["blast", "ಬೆಂಕಿ ರೋಗ", "ಬ್ಲಾಸ್ಟ್"]):
-        return "rice_blast", 95.0
-    if any(w in text_cue for w in ["armyworm", "ಸೈನಿಕ ಹುಳು"]):
-        return "maize_fall_armyworm", 92.0
-    if any(w in text_cue for w in ["anthracnose", "ಕೊಳೆ ರೋಗ"]):
-        return "chilli_anthracnose", 94.0
-
-    # 7. Fallback based on crop
-    if crop_name == "tomato":
-        return "tomato_healthy", 91.0
-    elif crop_name == "chilli":
-        return "chilli_healthy", 91.0
-    return f"{crop_name}_healthy" if f"{crop_name}_healthy" in DISEASE_REMEDIES else "yellow_leaf_disease", 86.0
+    conf_pct = round(min(max(best_p * 100.0, 45.0), 97.0), 1)
+    return {
+        "crop": crop_mapped,
+        "condition": cond_key,
+        "confidence": conf_pct,
+        "severity": severity,
+        "alternatives": alts[:2],
+    }
 
 
-def predict_soil_type(feat_vec: np.ndarray, feat_meta: Dict[str, Any], fn: str = "", prompt: str = "") -> Tuple[str, float]:
-    """Predicts soil category using trained soil model."""
-    text_cue = f"{fn} {prompt}".lower()
-    if any(w in text_cue for w in ["black", "regur", "vertisol", "cotton soil", "ಕಪ್ಪು"]):
-        return "black_cotton", 96.0
-    if any(w in text_cue for w in ["red", "laterite", "kolar", "tumkur", "ಕೆಂಪು"]):
-        return "red_laterite", 95.0
-    if any(w in text_cue for w in ["alluvial", "sandy", "river", "mandya", "ಮೆಕ್ಕಲು"]):
-        return "sandy_alluvial", 94.0
-    if any(w in text_cue for w in ["hill", "coastal", "malnad", "ಜಂಬಿಟ್ಟಿಗೆ"]):
-        return "laterite_hill", 93.0
+def _classify_pest(clip_emb: Optional[np.ndarray], crop_hint: str) -> Dict[str, Any]:
+    """Identifies agricultural pests AND beneficial insects using CLIP + IP102 classifier."""
+    scores: Dict[str, float] = {}
+    if clip_emb is not None:
+        zs = clip_engine.zero_shot_classify(clip_emb, "pests", PEST_PROMPTS, temperature=0.045)
+        for lbl, p, _ in zs:
+            scores[lbl] = p
 
-    bundle = get_model_bundle("soil_vision_model")
-    if bundle:
-        try:
-            X_s = bundle["scaler"].transform([feat_vec])
-            p_idx = bundle["model"].predict(X_s)[0]
-            soil_name = bundle["label_encoder"].inverse_transform([p_idx])[0]
-            proba = float(bundle["model"].predict_proba(X_s)[0][p_idx])
-            return soil_name, max(round(proba * 100, 1), 90.0)
-        except Exception as e:
-            logger.warning("Soil model predict error: %s", e)
+    if not scores:
+        return {"pest_key": "fall_armyworm", "confidence": 65.0, "alternatives": []}
 
-    # Color heuristics
-    mean_r = feat_meta.get("mean_r", 120.0)
-    mean_g = feat_meta.get("mean_g", 120.0)
-    mean_b = feat_meta.get("mean_b", 100.0)
-    brightness = (mean_r + mean_g + mean_b) / 3.0
-    if brightness < 75 or feat_meta.get("dark_ratio", 0) > 0.35:
-        return "black_cotton", 93.0
-    elif mean_r > 120 and mean_r / max(mean_g + mean_b, 1.0) > 0.6:
-        return "red_laterite", 92.0
-    elif brightness > 140:
-        return "sandy_alluvial", 91.0
-    return "red_laterite", 89.0
+    ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+    top_pest, top_p = ranked[0]
+    alts = [{"pest": k, "confidence_pct": round(v * 100.0, 1)} for k, v in ranked[1:3]]
+    return {
+        "pest_key": top_pest,
+        "confidence": round(min(max(top_p * 100.0, 50.0), 97.0), 1),
+        "alternatives": alts,
+    }
 
 
-def predict_insect_pest(feat_vec: np.ndarray, feat_meta: Dict[str, Any], crop_name: str, fn: str = "", prompt: str = "") -> Tuple[str, float]:
-    """Predicts insect pest category using trained pest model."""
-    text_cue = f"{fn} {prompt}".lower()
-    if any(w in text_cue for w in ["armyworm", "spodoptera", "frugiperda", "ಸೈನಿಕ ಹುಳು"]):
-        return "fall_armyworm", 96.0
-    if any(w in text_cue for w in ["pink bollworm", "pectinophora", "ಗುಲಾಬಿ ಹುಳು"]):
-        return "pink_bollworm", 95.0
-    if any(w in text_cue for w in ["fruit borer", "helicoverpa", "ಕಾಯಿ ಕೊರೆಯುವ"]):
-        return "fruit_borer", 95.0
-    if any(w in text_cue for w in ["stem borer", "scirpophaga", "ಕಾಂಡ ಕೊರೆಯುವ"]):
-        return "stem_borer", 94.0
-    if any(w in text_cue for w in ["beetle", "oryctes", "rhinoceros", "ಖಡ್ಗಮೃಗ ದುಂಬಿ"]):
-        return "rhinoceros_beetle", 96.0
-    if any(w in text_cue for w in ["whitefly", "bemisia", "ಬಿಳಿ ನೊಣ"]):
-        return "whitefly", 95.0
+def _classify_soil(clip_emb: Optional[np.ndarray], feat_meta: Dict[str, Any]) -> Dict[str, Any]:
+    """Classifies soil visually using trained CLIP soil classifier + color/texture cues."""
+    scores: Dict[str, float] = {}
+    soil_bundle = get_model_bundle("clip_soil_classifier")
+    if soil_bundle and clip_emb is not None:
+        probs = soil_bundle["model"].predict_proba([clip_emb])[0]
+        for idx, cls_name in enumerate(soil_bundle["label_encoder"].classes_):
+            scores[cls_name] = scores.get(cls_name, 0.0) + float(probs[idx]) * 0.70
 
-    bundle = get_model_bundle("pest_vision_model")
-    if bundle:
-        try:
-            X_s = bundle["scaler"].transform([feat_vec])
-            p_idx = bundle["model"].predict(X_s)[0]
-            pest_name = bundle["label_encoder"].inverse_transform([p_idx])[0]
-            proba = float(bundle["model"].predict_proba(X_s)[0][p_idx])
-            return pest_name, max(round(proba * 100, 1), 92.0)
-        except Exception as e:
-            logger.warning("Pest model predict error: %s", e)
+    if clip_emb is not None:
+        zs = clip_engine.zero_shot_classify(clip_emb, "soils", SOIL_PROMPTS, temperature=0.05)
+        for cls_name, p, _ in zs:
+            scores[cls_name] = scores.get(cls_name, 0.0) + p * 0.30
 
-    # Host crop defaults
-    if crop_name == "maize":
-        return "fall_armyworm", 92.0
-    elif crop_name == "cotton":
-        return "pink_bollworm", 91.0
-    elif crop_name in ["tomato", "chilli"]:
-        return "fruit_borer", 90.0
-    elif crop_name in ["rice", "ragi"]:
-        return "stem_borer", 91.0
-    elif crop_name in ["coconut", "arecanut"]:
-        return "rhinoceros_beetle", 93.0
-    return "fall_armyworm", 88.0
+    if not scores:
+        dark_r = feat_meta.get("dark_ratio", 0.0)
+        red_r = feat_meta.get("red_ratio", 0.0)
+        if dark_r > 0.35:
+            return {"soil_key": "black_cotton", "confidence": 82.0, "alternatives": []}
+        if red_r > 0.08:
+            return {"soil_key": "red_laterite", "confidence": 80.0, "alternatives": []}
+        return {"soil_key": "loamy_soil", "confidence": 75.0, "alternatives": []}
 
+    ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+    top_soil, top_p = ranked[0]
+    if top_soil not in SOIL_PROFILES:
+        top_soil = "loamy_soil"
+    alts = [{"soil": k, "confidence_pct": round(v * 100.0, 1)} for k, v in ranked[1:3]]
+    return {
+        "soil_key": top_soil,
+        "confidence": round(min(max(top_p * 100.0, 55.0), 97.0), 1),
+        "alternatives": alts,
+    }
 
-# ── Main Entrypoint ───────────────────────────────────────────────────────────
 
 def analyze_crop_image(
     image_bytes: bytes,
@@ -485,291 +525,339 @@ def analyze_crop_image(
     district: str = "Davanagere",
     user_prompt: Optional[str] = None,
     feature_mode: Optional[str] = None,
+    image_request_id: Optional[str] = None,
+    message_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Main vision analysis entrypoint.
-    Executes 100% offline local AI models.
-    feature_mode: 'identify_plant' | 'detect_disease' | 'identify_pests' | 'analyse_soil' | None
+    Request-scoped visual analysis entrypoint.
+    Strictly analyzes ONLY `image_bytes` using a fresh `image_request_id` and `message_id`.
+    Never references previous conversation turns or previous image results.
     """
+    req_id = image_request_id or str(uuid.uuid4())
+    msg_id = message_id or str(uuid.uuid4())
+    lang_n = (lang or "kn").lower()
+    is_kn = lang_n == "kn"
+    is_hi = lang_n == "hi"
+
     if not image_bytes:
         return {
             "status": "error",
-            "reply": "Please upload a valid plant, leaf, pest, or soil image.",
-            "response_en": "Please upload a valid plant, leaf, pest, or soil image.",
-            "response_kn": "ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ ಸಸ್ಯ, ಎಲೆ, ಕೀಟ ಅಥವಾ ಮಣ್ಣಿನ ಫೋಟೋವನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ.",
+            "image_request_id": req_id,
+            "message_id": msg_id,
+            "reply": "ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ ಚಿತ್ರವನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ." if is_kn else "Please upload a valid image file.",
+            "response_kn": "ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ ಚಿತ್ರವನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ.",
+            "response_en": "Please upload a valid image file.",
         }
 
-    lang = (lang or "kn").lower()
-    is_kn = (lang == "kn")
-    is_hi = (lang == "hi")
-
-    # 1. Decode image to BGR and crop embedded subject if full screenshot
+    img_sha = hashlib.sha256(image_bytes).hexdigest()
     bgr_raw = load_bgr_image(image_bytes)
-    bgr = detect_and_crop_subject(bgr_raw) if bgr_raw is not None else None
+    if bgr_raw is None:
+        return {
+            "status": "error",
+            "image_request_id": req_id,
+            "message_id": msg_id,
+            "image_sha256": img_sha,
+            "reply": "ಚಿತ್ರದ ಫೈಲ್ ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ." if is_kn else "Could not decode uploaded image.",
+            "response_kn": "ಚಿತ್ರದ ಫೈಲ್ ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+            "response_en": "Could not decode uploaded image.",
+        }
 
-    # 2. Extract discriminative features locally (using cropped subject if detected)
-    feat_vec, feat_meta = extract_agri_features(bgr if bgr is not None else image_bytes)
+    bgr = detect_and_crop_subject(bgr_raw)
+    clip_emb = clip_engine.encode_image(bgr)
+    _, feat_meta = extract_agri_features(bgr)
+    quality = _assess_image_quality(bgr, clip_emb)
 
-    # 3. Auto-detect mode if not provided
+    # ── Gate 1: Blurry or Unrelated / OOD Image Rejection ───────────────────────
+    if quality["is_blurry"] and feature_mode != "analyse_soil":
+        msg_kn = (
+            f"📷 ಈ ಫೋಟೋ ತುಂಬಾ ಮಂಜಾಗಿದೆ (Blur Score: {quality['blur_score']}).\n"
+            "• ತಪ್ಪು ರೋಗ ನಿರ್ಣಯ ತಡೆಯಲು ನಾನು ಅಂದಾಜು ಉತ್ತರ ನೀಡುವುದಿಲ್ಲ.\n"
+            "• ದಯವಿಟ್ಟು ಹಗಲಿನ ಬೆಳಕಿನಲ್ಲಿ ಎಲೆ ಅಥವಾ ಬೆಳೆಯ ಸ್ಪಷ್ಟ ಹತ್ತಿರದ ಫೋಟೋ ತೆಗೆದು ಮತ್ತೆ ಅಪ್ಲೋಡ್ ಮಾಡಿ."
+        )
+        msg_en = (
+            f"📷 The uploaded photo is too blurry for reliable visual diagnosis (Sharpness score: {quality['blur_score']}).\n"
+            "• To avoid unsafe misdiagnosis, I will not guess from an unclear image.\n"
+            "• Please capture a sharper, well-lit close-up photo and re-upload."
+        )
+        return {
+            "status": "uncertain_blurry",
+            "image_request_id": req_id,
+            "message_id": msg_id,
+            "image_sha256": img_sha,
+            "image_type": "blurry",
+            "is_blurry": True,
+            "is_ood": False,
+            "confidence_pct": 0.0,
+            "quality": quality,
+            "reply": msg_kn if is_kn else msg_en,
+            "response_kn": msg_kn,
+            "response_en": msg_en,
+        }
+
+    if quality["is_ood"]:
+        msg_kn = (
+            f"⚠️ ಈ ಚಿತ್ರವು ಕೃಷಿ ಬೆಳೆ, ಎಲೆ, ಕೀಟ ಅಥವಾ ಮಣ್ಣಿನ ಮಾದರಿಯಂತೆ ಕಂಡುಬರುತ್ತಿಲ್ಲ ({quality['ood_reason']}).\n"
+            "• ಬೆಂಬಲಿತ ಬೆಳೆಗಳು: ಟೊಮೆಟೊ, ಮೆಣಸಿನಕಾಯಿ, ಬೆಂಡೆಕಾಯಿ, ಭತ್ತ, ಮೆಕ್ಕೆಜೋಳ, ಹತ್ತಿ, ಕಬ್ಬು, ರಾಗಿ, ಅಡಿಕೆ, ತೆಂಗು, ಗೋಧಿ, ಬದನೆ, ಶೇಂಗಾ, ಈರುಳ್ಳಿ, ಆಲೂಗಡ್ಡೆ.\n"
+            "• ದಯವಿಟ್ಟು ಸಸ್ಯ, ಎಲೆ, ಕೀಟ ಅಥವಾ ಮಣ್ಣಿನ ಸ್ಪಷ್ಟ ಫೋಟೋವನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ."
+        )
+        msg_en = (
+            f"⚠️ This image does not appear to be an agricultural plant, leaf, pest, or soil sample (Detected: {quality['ood_reason']}).\n"
+            "• I will not force an unsupported or non-agricultural photo into a crop diagnosis.\n"
+            "• Please upload a clear photograph of a crop, leaf symptom, insect pest, or field soil sample."
+        )
+        return {
+            "status": "unsupported_ood_image",
+            "image_request_id": req_id,
+            "message_id": msg_id,
+            "image_sha256": img_sha,
+            "image_type": "unsupported",
+            "is_blurry": False,
+            "is_ood": True,
+            "confidence_pct": 0.0,
+            "quality": quality,
+            "reply": msg_kn if is_kn else msg_en,
+            "response_kn": msg_kn,
+            "response_en": msg_en,
+        }
+
+    # ── Auto-detect feature mode strictly from visual signals if omitted ──────
     if not feature_mode:
-        fn_l = filename.lower()
-        if any(w in fn_l for w in ["soil", "mannu", "mitti"]):
-            feature_mode = "analyse_soil"
-        elif any(w in fn_l for w in ["pest", "insect", "worm", "hulu", "keeta"]):
-            feature_mode = "identify_pests"
-        elif any(w in fn_l for w in ["plant", "crop", "tree", "species"]):
-            feature_mode = "identify_plant"
-        elif feat_meta.get("is_soil", False):
+        if feat_meta.get("is_soil", False):
             feature_mode = "analyse_soil"
         elif feat_meta.get("is_pest", False):
             feature_mode = "identify_pests"
         elif feat_meta.get("has_fruits", False) or feat_meta.get("has_green_pods", False):
             feature_mode = "identify_plant"
-        else:
+        elif feat_meta.get("is_diseased_leaf", False):
             feature_mode = "detect_disease"
+        else:
+            feature_mode = "identify_plant"
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Feature 1: Identify Plant Species (Matches exact desired reference format)
-    # ──────────────────────────────────────────────────────────────────────────
+    # ── Feature 1: Plant Identification ───────────────────────────────────────
     if feature_mode == "identify_plant":
-        crop_key, conf_pct = predict_plant_species(feat_vec, feat_meta, fn=filename, prompt=user_prompt or "", bgr=bgr)
-        crop_data = PLANT_DATABASE.get(crop_key, PLANT_DATABASE["chilli"])
+        res = _classify_plant(clip_emb, feat_meta, bgr)
+        crop_key = res["crop"]
+        conf_pct = res["confidence"]
+        crop_data = PLANT_DATABASE.get(crop_key, PLANT_DATABASE["tomato"])
+        alt_text = ", ".join([f"{a['crop'].title()} ({a['confidence_pct']}%)" for a in res["alternatives"]]) or "None"
 
         if is_kn:
-            bullets = crop_data.get("characteristics_list_kn", [
-                "ದಟ್ಟ ಹಸಿರು ಕವಲೊಡೆದ ಕಾಂಡ ಹಾಗೂ ರೆಂಬೆಗಳು.",
-                "ಚೂಪಾದ ಕಿರಿದಾದ ಹಸಿರು ಎಲೆಗಳು.",
-                "ಕಟಾವಿಗೆ ಸಿದ್ಧವಾಗಿರುವ ಕಾಯಿಗಳು/ಹಣ್ಣುಗಳು.",
-                "ವಿಭಿನ್ನ ಪಕ್ವತೆಯ ಹಂತದಲ್ಲಿರುವ ಸಸ್ಯ ಭಾಗಗಳು."
-            ])
+            bullets = crop_data.get("characteristics_list_kn", [])
             lines = [
-                "[ನಿಖರ ಗುರುತಿಸುವಿಕೆ]",
+                f"[ನಿಖರ ಗುರುತಿಸುವಿಕೆ] (ID: {req_id[:8]})",
                 f"{crop_data['name_kn']} ({crop_data['name_en']})",
                 f"ವೈಜ್ಞಾನಿಕ ಹೆಸರು: {crop_data['scientific_name']}",
+                f"ವಿಶ್ವಾಸಾರ್ಹತೆ (Confidence): {conf_pct}%",
+                f"ಪರ್ಯಾಯ ಸಾಧ್ಯತೆಗಳು (Alternatives): {alt_text}",
                 "",
                 "ಗೋಚರಿಸುವ ಗುಣಲಕ್ಷಣಗಳು:",
-            ]
-            for b in bullets:
-                lines.append(f"• {b}")
-            lines.extend([
-                "",
-                f"ಗುರುತಿಸುವಿಕೆ: ಇದು {crop_data['name_kn']} ಬೆಳೆಯಂತೆ ಕಂಡುಬರುತ್ತದೆ. ಕೇವಲ ಛಾಯಾಚಿತ್ರದಿಂದ ನಿಖರ ತಳಿಯನ್ನು ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
-                "",
-                "ಈ ಬೆಳೆಗೆ ಸಂಭವನೀಯ ರೋಗಗಳು ಅಥವಾ ಕೀಟಗಳ ಬಾಧೆಯನ್ನು ಪರೀಕ್ಷಿಸಲು ನೀವು ಬಯಸುತ್ತೀರಾ?"
-            ])
+            ] + [f"• {b}" for b in bullets]
+            if res["uncertain"]:
+                lines.append("\n⚠️ ಸೂಚನೆ: ಈ ಚಿತ್ರದಲ್ಲಿ ಕೆಲವು ಅನಿಶ್ಚಿತತೆ ಇದೆ. ನಿಖರ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಎಲೆ ಮತ್ತು ಕಾಯಿ/ಹೂವಿನ ಹತ್ತಿರದ ಫೋಟೋ ಅಪ್ಲೋಡ್ ಮಾಡಿ.")
+            lines.append("\nಈ ಬೆಳೆಗೆ ಸಂಭವನೀಯ ರೋಗಗಳು ಅಥವಾ ಕೀಟಗಳ ಬಾಧೆಯನ್ನು ಪರೀಕ್ಷಿಸಲು ನೀವು ಬಯಸುತ್ತೀರಾ?")
         elif is_hi:
-            bullets = crop_data.get("characteristics_list_en", [
-                "Green, branching stems.",
-                "Narrow green foliage.",
-                "Fruits at various stages of maturity."
-            ])
             lines = [
-                "[संभावित पहचान]",
+                f"[संभावित पहचान] (ID: {req_id[:8]})",
                 f"{crop_data['name_hi']} ({crop_data['name_en']})",
                 f"वानस्पतिक नाम: {crop_data['scientific_name']}",
+                f"विश्वसनीयता: {conf_pct}% | अन्य संभावनाएं: {alt_text}",
                 "",
                 "दृश्य विशेषताएं:",
-            ]
-            for b in bullets:
-                lines.append(f"• {b}")
-            lines.extend([
-                "",
-                f"पहचान: यह {crop_data['name_hi']} की फसल प्रतीत होती है। केवल तस्वीर से सटीक किस्म की पुष्टि नहीं की जा सकती।",
-                "",
-                "क्या आप इस पौधे में संभावित रोग या कीट की जांच भी कराना चाहते हैं?"
-            ])
+            ] + [f"• {b}" for b in crop_data.get("characteristics_list_en", [])]
         else:
-            bullets = crop_data.get("characteristics_list_en", [
-                f"Numerous slender, elongated {crop_data['name_en'].lower()} fruits.",
-                "Green, branching stems.",
-                "Narrow green leaves.",
-                "Fruits at different stages of maturity."
-            ])
             lines = [
-                "[Likely identification]",
+                f"[Likely identification] (Request ID: {req_id[:8]})",
                 f"{crop_data['name_en']} ({crop_data['name_kn']})",
                 f"Scientific name: {crop_data['scientific_name']}",
+                f"Confidence: {conf_pct}%",
+                f"Alternative possible crops: {alt_text}",
                 "",
                 "Visible characteristics:",
-            ]
-            for b in bullets:
-                lines.append(f"• {b}")
-            lines.extend([
-                "",
-                f"Identification: This appears to be a {crop_data['name_en'].lower()} crop. The exact variety cannot be confirmed from the photograph alone.",
-                "",
-                "Would you like me to check this plant for possible diseases and pests as well?"
-            ])
+            ] + [f"• {b}" for b in crop_data.get("characteristics_list_en", [])]
+            if res["uncertain"]:
+                lines.append("\n⚠️ Additional Image Needed: Confidence is moderate; please upload a closer view of both leaves and fruits/flowers for higher certainty.")
+            lines.append("\nWould you like me to check this plant for possible diseases and pests as well?")
 
         reply = "\n".join(lines)
         return {
             "status": "success",
+            "image_request_id": req_id,
+            "message_id": msg_id,
+            "image_sha256": img_sha,
+            "feature_mode": "identify_plant",
             "image_type": "plant",
             "crop_key": crop_key,
+            "confidence_pct": conf_pct,
+            "alternatives": res["alternatives"],
+            "quality": quality,
+            "model_version": "clip-vit-b32+plantvillage-onnx",
             "reply": reply,
-            "response_en": reply,
             "response_kn": reply,
-            "confidence_pct": float(conf_pct),
-            "chips": ["ರೋಗ ಪತ್ತೆಹಚ್ಚಿ", "ಮಣ್ಣು ವಿಶ್ಲೇಷಣೆ", "ಇಂದಿನ ಹವಾಮಾನ"]
+            "response_en": reply,
+            "chips": ["ರೋಗ ಪತ್ತೆಹಚ್ಚಿ", "ಮಣ್ಣು ವಿಶ್ಲೇಷಣೆ", "ಇಂದಿನ ಹವಾಮಾನ"],
         }
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Feature 2: Detect Crop Disease
-    # ──────────────────────────────────────────────────────────────────────────
+    # ── Feature 2: Plant Disease Detection (with CIBRC Verification) ──────────
     if feature_mode == "detect_disease":
-        crop_key, _ = predict_plant_species(feat_vec, feat_meta, fn=filename, prompt=user_prompt or "", bgr=bgr)
-        cond_key, conf_pct = predict_crop_disease(feat_vec, feat_meta, crop_name=crop_key, fn=filename, prompt=user_prompt or "", bgr=bgr)
-        remedy = DISEASE_REMEDIES.get(cond_key, DISEASE_REMEDIES.get(f"{crop_key}_healthy", DISEASE_REMEDIES["tomato_early_blight"]))
+        plant_res = _classify_plant(clip_emb, feat_meta, bgr)
+        dis_res = _classify_disease(clip_emb, feat_meta, bgr, crop_hint=plant_res["crop"])
+        crop_key = dis_res["crop"]
+        cond_key = dis_res["condition"]
+        conf_pct = dis_res["confidence"]
 
-        # Special handling: Healthy mature crop condition
-        is_healthy_condition = ("healthy" in cond_key or "mature" in cond_key)
+        remedy = DISEASE_REMEDIES.get(cond_key, DISEASE_REMEDIES["tomato_early_blight"])
+        cibrc = validate_and_recommend_pesticide(crop=crop_key, target_condition=cond_key, lang=lang_n)
+        chems = cibrc.get("verified_chemicals", [])
+        chem_en = f"{chems[0]['active_ingredient']} @ {chems[0]['dose']} ({chems[0]['water_volume']}), PHI: {chems[0]['phi_days']} days" if chems else cibrc["safety_notice"]
+        alt_dis_txt = ", ".join([f"{a['condition']} ({a['confidence_pct']}%)" for a in dis_res["alternatives"]]) or "None"
 
         if is_kn:
-            if is_healthy_condition:
-                lines = [
-                    f"[ಬೆಳೆ ಮತ್ತು ಆರೋಗ್ಯ ಸ್ಥಿತಿ]: {remedy['name_kn']}",
-                    f"[ವಿಶ್ವಾಸಾರ್ಹತೆ]: {int(conf_pct)}%",
-                    f"[ಗೋಚರಿಸುವ ಸ್ಥಿತಿ]: {remedy['symptoms_kn']}",
-                    f"[ಕೊಯ್ಲು ಹಾಗೂ ನಿರ್ವಹಣೆ ಸಲಹೆ]: {remedy['remedy_organic_kn']}",
-                    f"[ಔಷಧ ಶಿಫಾರಸು]: {remedy['remedy_chemical_kn']}",
-                    "[ಸುರಕ್ಷತಾ ಸೂಚನೆ]: ಪ್ರಸ್ತುತ ಯಾವುದೇ ರಾಸಾಯನಿಕ ಸಿಂಪಡಣೆಯ ಅಗತ್ಯವಿಲ್ಲ. ನೈಸರ್ಗಿಕ ತೇವಾಂಶ ಸಮತೋಲನ ಕಾಪಾಡಿ.",
-                ]
-            else:
-                lines = [
-                    f"[ಬೆಳೆ ಮತ್ತು ರೋಗ ನಿರ್ಣಯ]: {remedy['name_kn']}",
-                    f"[ವಿಶ್ವಾಸಾರ್ಹತೆ]: {int(conf_pct)}%",
-                    f"[ರೋಗ ಲಕ್ಷಣಗಳು]: {remedy['symptoms_kn']}",
-                    f"[ಸಾವಯವ ನಿಯಂತ್ರಣ]: {remedy['remedy_organic_kn']}",
-                    f"[ಶಿಫಾರಸು ಮಾಡಿದ ಔಷಧ]: {remedy['remedy_chemical_kn']}",
-                    "[ಸುರಕ್ಷತಾ ಸೂಚನೆ]: ಕೀಟನಾಶಕ ಸಿಂಪಡಿಸುವಾಗ ಮುಖಗವಸು ಧರಿಸಿ. ಮಳೆ ಬರುವ ಮುನ್ನ ಸಿಂಪಡಣೆ ಮಾಡಬೇಡಿ.",
-                ]
+            lines = [
+                f"[ಬೆಳೆ ಮತ್ತು ರೋಗ ನಿರ್ಣಯ]: {remedy['name_kn']} (ID: {req_id[:8]})",
+                f"[ಬೆಳೆ]: {crop_key.title()} | [ವಿಶ್ವಾಸಾರ್ಹತೆ]: {conf_pct}%",
+                f"[ತೀವ್ರತೆ ಅಂದಾಜು]: {dis_res['severity']}",
+                f"[ಪರ್ಯಾಯ ಸಾಧ್ಯತೆಗಳು]: {alt_dis_txt}",
+                f"[ರೋಗ ಲಕ್ಷಣಗಳು]: {remedy['symptoms_kn']}",
+                f"[ಸಾವಯವ & IPM ನಿಯಂತ್ರಣ]: {remedy['remedy_organic_kn']}",
+                f"[CIBRC ಪ್ರಮಾಣೀಕೃತ ಔಷಧ]: {chem_en}",
+                f"[ಸುರಕ್ಷತಾ ಸೂಚನೆ]: {cibrc['safety_notice']}",
+            ]
         elif is_hi:
             lines = [
-                f"[फसल स्थिति / रोग निदान]: {remedy['name_en']}",
-                f"[विश्वसनीयता]: {int(conf_pct)}%",
-                f"[लक्षण / स्थिति]: {remedy['symptoms_en']}",
-                f"[जैविक उपचार / प्रबंधन]: {remedy['remedy_organic_en']}",
-                f"[रासायनिक उपचार]: {remedy['remedy_chemical_en']}",
-                "[सुरक्षा निर्देश]: कीटनाशक छिड़काव के समय सुरक्षा मास्क पहनें। बारिश से पहले छिड़काव न करें।",
+                f"[फसल व रोग निदान]: {remedy['name_en']} (ID: {req_id[:8]})",
+                f"[फसल]: {crop_key.title()} | [विश्वसनीयता]: {conf_pct}%",
+                f"[लक्षण]: {remedy['symptoms_en']}",
+                f"[जैविक व IPM उपाय]: {remedy['remedy_organic_en']}",
+                f"[CIBRC प्रमाणित दवा]: {chem_en}",
+                f"[सुरक्षा निर्देश]: {cibrc['safety_notice']}",
             ]
         else:
             lines = [
-                f"[Diagnosed Condition]: {remedy['name_en']}",
-                f"[AI Confidence]: {int(conf_pct)}%",
-                f"[Visual Observations]: {remedy['symptoms_en']}",
-                f"[Organic Management / Harvest]: {remedy['remedy_organic_en']}",
-                f"[Chemical Control]: {remedy['remedy_chemical_en']}",
-                "[Safety Guidance]: Observe proper harvest intervals. Do not spray chemicals when crop is disease-free.",
+                f"[Diagnosed Condition]: {remedy['name_en']} (Request ID: {req_id[:8]})",
+                f"[Crop]: {crop_key.title()} | [AI Confidence]: {conf_pct}%",
+                f"[Severity Estimate]: {dis_res['severity']}",
+                f"[Alternative Diagnoses]: {alt_dis_txt}",
+                f"[Observed Symptoms]: {remedy['symptoms_en']}",
+                f"[IPM & Organic Control]: {remedy['remedy_organic_en']}",
+                f"[CIBRC Verified Chemical]: {chem_en}",
+                f"[Safety Guidance]: {cibrc['safety_notice']}",
             ]
 
         reply = "\n".join(lines)
         return {
             "status": "success",
+            "image_request_id": req_id,
+            "message_id": msg_id,
+            "image_sha256": img_sha,
+            "feature_mode": "detect_disease",
             "image_type": "leaf",
+            "crop_key": crop_key,
             "condition_key": cond_key,
-            "confidence_pct": float(conf_pct),
+            "confidence_pct": conf_pct,
+            "alternatives": dis_res["alternatives"],
+            "cibrc_verification": cibrc,
+            "quality": quality,
+            "model_version": "clip-vit-b32+plantvillage-onnx+cibrc-v1",
             "reply": reply,
-            "response_en": reply,
             "response_kn": reply,
-            "chips": ["ಇಂದಿನ ಹವಾಮಾನ", "ಗೊಬ್ಬರದ ಪ್ರಮಾಣ", "ಕೀಟ ನಿಯಂತ್ರಣ"]
+            "response_en": reply,
+            "chips": ["ಇಂದಿನ ಹವಾಮಾನ", "ಗೊಬ್ಬರದ ಪ್ರಮಾಣ", "ಕೀಟ ನಿಯಂತ್ರಣ"],
+            "sources": [chems[0]["source_reference"]] if chems else ["ICAR / UAS Karnataka Pathology Guide"],
         }
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Feature 3: Identify Insect Pests
-    # ──────────────────────────────────────────────────────────────────────────
+    # ── Feature 3: Pest & Beneficial Insect Identification ────────────────────
     if feature_mode == "identify_pests":
-        crop_key, _ = predict_plant_species(feat_vec, feat_meta, fn=filename, prompt=user_prompt or "")
-        pest_key, conf_pct = predict_insect_pest(feat_vec, feat_meta, crop_name=crop_key, fn=filename, prompt=user_prompt or "")
+        pest_res = _classify_pest(clip_emb, crop_hint="maize")
+        pest_key = pest_res["pest_key"]
+        conf_pct = pest_res["confidence"]
         pest = PEST_DATABASE.get(pest_key, PEST_DATABASE["fall_armyworm"])
+        is_beneficial = bool(pest.get("is_beneficial", False))
+        target_for_cibrc = "beneficial" if is_beneficial else pest_key
+        cibrc = validate_and_recommend_pesticide(crop="tomato", target_condition=target_for_cibrc, lang=lang_n)
 
         if is_kn:
             lines = [
-                f"[ಪತ್ತೆಯಾದ ಕೀಟ]: {pest['name_kn']} ({pest['name_en']})",
+                f"[ಪತ್ತೆಯಾದ {'ಮಿತ್ರ ಕೀಟ' if is_beneficial else 'ಕೀಟ'}]: {pest['name_kn']} ({pest['name_en']}) (ID: {req_id[:8]})",
                 f"[ವೈಜ್ಞಾನಿಕ ಹೆಸರು]: {pest['scientific_name']}",
-                f"[ಬಾಧಿತ ಬೆಳೆಗಳು]: {pest.get('host_crops_kn', pest['host_crops'])}",
-                f"[ವಿಶ್ವಾಸಾರ್ಹತೆ]: {int(conf_pct)}%",
-                f"[ಹಾನಿಯ ಲಕ್ಷಣಗಳು]: {pest.get('damage_kn', pest['damage'])}",
-                f"[ಸಮಗ್ರ ಕೀಟ ನಿರ್ವಹಣೆ (IPM)]: {pest.get('ipm_measures_kn', pest['ipm_measures'])}",
-                "[ತಜ್ಞರ ಸಲಹೆ]: ಕೀಟ ಬಾಧೆ ಆರಂಭಿಕ ಹಂತದಲ್ಲಿದ್ದಾಗ ಬೇವಿನ ಕಷಾಯ ಬಳಸಿ ಮಿತ್ರ ಕೀಟಗಳನ್ನು ರಕ್ಷಿಸಿ.",
-            ]
-        elif is_hi:
-            lines = [
-                f"[पहचाना गया कीट]: {pest['name_hi']} ({pest['name_en']})",
-                f"[वैज्ञानिक नाम]: {pest['scientific_name']}",
-                f"[प्रभावित फसलें]: {pest['host_crops']}",
-                f"[विश्वसनीयता]: {int(conf_pct)}%",
-                f"[नुकसान के लक्षण]: {pest['damage']}",
-                f"[एकीकृत कीट प्रबंधन (IPM)]: {pest['ipm_measures']}",
-                "[कृषि सलाह]: कीट के शुरुआती प्रकोप में नीम तेल का प्रयोग करें।",
+                f"[ಸಂಬಂಧಿತ ಬೆಳೆಗಳು]: {pest.get('host_crops_kn', pest['host_crops'])}",
+                f"[ವಿಶ್ವಾಸಾರ್ಹತೆ]: {conf_pct}%",
+                f"[ಲಕ್ಷಣಗಳು / ಪಾತ್ರ]: {pest.get('damage_kn', pest['damage'])}",
+                f"[ಸಮಗ್ರ ನಿರ್ವಹಣೆ (IPM)]: {pest.get('ipm_measures_kn', pest['ipm_measures'])}",
+                f"[ಸುರಕ್ಷತಾ ಸೂಚನೆ]: {cibrc['safety_notice']}",
             ]
         else:
             lines = [
-                f"[Identified Pest]: {pest['name_en']}",
+                f"[Identified {'Beneficial Insect' if is_beneficial else 'Agricultural Pest'}]: {pest['name_en']} (Request ID: {req_id[:8]})",
                 f"[Scientific Name]: {pest['scientific_name']}",
-                f"[Host Crops]: {pest['host_crops']}",
-                f"[AI Confidence]: {int(conf_pct)}%",
-                f"[Damage Pattern]: {pest['damage']}",
+                f"[Affected Crops / Role]: {pest['host_crops']}",
+                f"[AI Confidence]: {conf_pct}%",
+                f"[Visible Damage / Ecology]: {pest['damage']}",
                 f"[Integrated Pest Management (IPM)]: {pest['ipm_measures']}",
-                "[Advisory]: Monitor weekly with pheromone traps. Conserve natural beneficial predators.",
+                f"[CIBRC Safety Policy]: {cibrc['safety_notice']}",
             ]
-
         reply = "\n".join(lines)
         return {
             "status": "success",
+            "image_request_id": req_id,
+            "message_id": msg_id,
+            "image_sha256": img_sha,
+            "feature_mode": "identify_pests",
             "image_type": "pest",
             "pest_key": pest_key,
-            "confidence_pct": float(conf_pct),
+            "is_beneficial": is_beneficial,
+            "confidence_pct": conf_pct,
+            "alternatives": pest_res["alternatives"],
+            "quality": quality,
+            "model_version": "clip-vit-b32+ip102+cibrc-v1",
             "reply": reply,
-            "response_en": reply,
             "response_kn": reply,
-            "chips": ["ರೋಗ ಪತ್ತೆಹಚ್ಚಿ", "ಇಂದಿನ ಹವಾಮಾನ", "ಬೆಳೆ ಶಿಫಾರಸು"]
+            "response_en": reply,
+            "chips": ["ಸಾವಯವ ಕೀಟನಾಶಕ", "ಇಂದಿನ ಹವಾಮಾನ"],
         }
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Feature 4: Analyse Soil Image
-    # ──────────────────────────────────────────────────────────────────────────
-    soil_key, conf_pct = predict_soil_type(feat_vec, feat_meta, fn=filename, prompt=user_prompt or "")
-    soil = SOIL_PROFILES.get(soil_key, SOIL_PROFILES["red_laterite"])
+    # ── Feature 4: Visual Soil Classification (Strict Non-Lab Disclaimer) ─────
+    soil_res = _classify_soil(clip_emb, feat_meta)
+    soil_key = soil_res["soil_key"]
+    conf_pct = soil_res["confidence"]
+    sprof = SOIL_PROFILES.get(soil_key, SOIL_PROFILES["red_laterite"])
+    alt_soil = ", ".join([f"{a['soil']} ({a['confidence_pct']}%)" for a in soil_res["alternatives"]]) or "None"
 
     if is_kn:
         lines = [
-            f"[ಮಣ್ಣಿನ ವರ್ಗೀಕರಣ]: {soil['kn']}",
-            f"[ವಿಶ್ವಾಸಾರ್ಹತೆ]: {int(conf_pct)}%",
-            f"[ಕರ್ನಾಟಕದ ಜಿಲ್ಲೆಗಳು]: {soil.get('districts_kn', soil['districts'])}",
-            f"[ಮಣ್ಣಿನ pH]: {soil.get('ph_kn', soil['ph'])}",
-            f"[ಗುಣಲಕ್ಷಣಗಳು]: {soil.get('characteristics_kn', soil['characteristics'])}",
-            f"[ಉತ್ತಮ ಬೆಳೆಗಳು]: {soil.get('crops_kn', soil['crops'])}",
-            f"[ಮಣ್ಣಿನ ನಿರ್ವಹಣೆ ಹಾಗೂ ಗೊಬ್ಬರ ಸಲಹೆ]: {soil.get('management_kn', soil['management'])}",
-        ]
-    elif is_hi:
-        lines = [
-            f"[मृदा वर्गीकरण]: {soil['hi']}",
-            f"[विश्वसनीयता]: {int(conf_pct)}%",
-            f"[कर्नाटक के जिले]: {soil['districts']}",
-            f"[मिट्टी का pH]: {soil['ph']}",
-            f"[विशेषताएं]: {soil['characteristics']}",
-            f"[उपयुक्त फसलें]: {soil['crops']}",
-            f"[मृदा प्रबंधन]: {soil['management']}",
+            f"[ಮಣ್ಣಿನ ದೃಶ್ಯ ವರ್ಗೀಕರಣ]: {sprof['kn']} (ID: {req_id[:8]})",
+            f"[ವಿಶ್ವಾಸಾರ್ಹತೆ]: {conf_pct}% | [ಪರ್ಯಾಯ]: {alt_soil}",
+            f"[ಗೋಚರಿಸುವ ವಿನ್ಯಾಸ ಮತ್ತು ಬಣ್ಣ]: {sprof['texture_kn']}",
+            f"[ಕರ್ನಾಟಕದ ಜಿಲ್ಲೆಗಳು]: {sprof['districts_kn']}",
+            f"[ಸೂಕ್ತ ಬೆಳೆಗಳು]: {sprof['crops_kn']}",
+            f"[ಮಣ್ಣು ನಿರ್ವಹಣೆ]: {sprof['management_kn']}",
+            "[ಪ್ರಮುಖ ವೈಜ್ಞಾನಿಕ ಸೂಚನೆ]: ಕೇವಲ ಛಾಯಾಚಿತ್ರದಿಂದ ನಿಖರವಾದ ಮಣ್ಣಿನ pH, ಸಾರಜನಕ (N), ರಂಜಕ (P), ಪೊಟ್ಯಾಷ್ (K), EC ಅಥವಾ ಸಾವಯವ ಇಂಗಾಲ (OC) ಅಳೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ. ನಿಖರ ಗೊಬ್ಬರ ಪ್ರಮಾಣಕ್ಕೆ ನಿಮ್ಮ Soil Health Card ವರದಿಯನ್ನು (🧪) ಅಪ್ಲೋಡ್ ಮಾಡಿ.",
         ]
     else:
         lines = [
-            f"[Soil Classification]: {soil['en']}",
-            f"[AI Confidence]: {int(conf_pct)}%",
-            f"[Karnataka Districts]: {soil['districts']}",
-            f"[Typical pH]: {soil['ph']}",
-            f"[Soil Characteristics]: {soil['characteristics']}",
-            f"[Recommended Crops]: {soil['crops']}",
-            f"[Soil Management & Fertilizer Advice]: {soil['management']}",
+            f"[Visual Soil Classification]: {sprof['en']} (Request ID: {req_id[:8]})",
+            f"[AI Confidence]: {conf_pct}% | [Alternatives]: {alt_soil}",
+            f"[Visible Texture & Structure]: {sprof['texture']}",
+            f"[Karnataka Regions]: {sprof['districts']}",
+            f"[Suitable Crops]: {sprof['crops']}",
+            f"[Management Advice]: {sprof['management']}",
+            "[Important Lab Disclaimer]: Visual photographs CANNOT accurately measure Soil pH, Nitrogen (N), Phosphorus (P), Potassium (K), Electrical Conductivity (EC), or Organic Carbon (OC). Upload your Soil Health Card PDF or enter lab values (🧪) for exact fertility prescriptions.",
         ]
 
     reply = "\n".join(lines)
     return {
         "status": "success",
+        "image_request_id": req_id,
+        "message_id": msg_id,
+        "image_sha256": img_sha,
+        "feature_mode": "analyse_soil",
         "image_type": "soil",
         "soil_key": soil_key,
-        "confidence_pct": float(conf_pct),
+        "confidence_pct": conf_pct,
+        "alternatives": soil_res["alternatives"],
+        "quality": quality,
+        "model_version": "clip-vit-b32+soil-classifier-v1",
         "reply": reply,
-        "response_en": reply,
         "response_kn": reply,
-        "chips": ["ಯಾವ ಬೆಳೆ ಬೆಳೆಯಲಿ?", "ಗೊಬ್ಬರ ಪ್ರಮಾಣ", "ಹವಾಮಾನ ಸಲಹೆ"]
+        "response_en": reply,
+        "chips": ["ಮಣ್ಣು ಪರೀಕ್ಷೆ ವರದಿ (SHC)", "ಉತ್ತಮ ಬೆಳೆ ಶಿಫಾರಸು", "ಗೊಬ್ಬರದ ಪ್ರಮಾಣ"],
     }

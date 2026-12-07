@@ -10,7 +10,7 @@ export function RaithannaChatWidget() {
   const [recording, setRecording] = useState(false);
   const [quickActions, setQuickActions] = useState([]);
   const [contextChips, setContextChips] = useState([]);
-  const [chatContext, setChatContext] = useState(null);
+  const [conversationId, setConversationId] = useState(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const messagesEndRef = useRef(null);
@@ -141,11 +141,12 @@ export function RaithannaChatWidget() {
           district: 'Davanagere',
           season: 'Kharif',
           lang: lang,
-          context: chatContext
+          conversation_id: conversationId
         })
       });
 
       const data = await res.json();
+      if (data.conversation_id) setConversationId(data.conversation_id);
       const botMsg = {
         id: Date.now() + 1,
         sender: 'bot',
@@ -197,10 +198,13 @@ export function RaithannaChatWidget() {
     setMessages(prev => [...prev, userMsg]);
     setLoading(true);
 
+    const imgReqId = `wid-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const formData = new FormData();
     formData.append('file', file);
     formData.append('district', 'Davanagere');
     formData.append('lang', lang);
+    formData.append('image_request_id', imgReqId);
+    if (conversationId) formData.append('conversation_id', conversationId);
 
     try {
       const res = await fetch('/api/v1/plugin/raithanna/analyze-photo', {
@@ -208,8 +212,8 @@ export function RaithannaChatWidget() {
         body: formData,
       });
       const data = await res.json();
+      if (data.conversation_id) setConversationId(data.conversation_id);
       const imgType = data.image_type || (data.diagnosis && data.diagnosis.image_type) || (isSoil ? 'soil' : 'leaf');
-      setChatContext(imgType === 'soil' ? 'soil_analysis' : 'leaf_disease');
 
       setMessages(prev => [
         ...prev,
@@ -265,9 +269,7 @@ export function RaithannaChatWidget() {
         body: formData,
       });
       const data = await res.json();
-      if (data.diagnosis && data.diagnosis.image_type) {
-        setChatContext(data.diagnosis.image_type === 'soil' ? 'soil_analysis' : 'leaf_disease');
-      }
+      if (data.conversation_id) setConversationId(data.conversation_id);
       setMessages(prev => [
         ...prev,
         {

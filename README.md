@@ -214,3 +214,46 @@ Expected output:
 - **Historical Weather**: 383,520 observations (1991–2025) derived from IMD gridded reanalysis and NASA POWER.
 - **Historical Yield**: 18,957 records covering Karnataka districts and seasons (1998–2014) from the Ministry of Agriculture.
 - **Phenology**: ICAR and FAO-56 crop coefficient handbooks.
+- **Real Plant & Disease Vision Datasets (`data_pipeline/download_real_datasets.py`)**:
+  - `Project-AgML/iNatAg-mini` (Apache-2.0): 14 Karnataka/Indian target crop species (`okra`, `chilli`, `rice`, `maize`, `cotton`, `sugarcane`, `ragi`, `arecanut`, `coconut`, `wheat`, `brinjal`, `groundnut`, `onion`, `potato`).
+  - `agyaatcoder/PlantDoc` (CC-BY-4.0) & `BrandonFors/Plant-Diseases-PlantVillage-Dataset`: Open-field & controlled plant/tomato foliar pathology images.
+  - `Project-AgML/rice_leaf_disease_classification_india`: Indian paddy leaf diseases (`Bacterial Blight`, `Blast`, `Brown Spot`, `Tungro`).
+  - `Francesco/cotton-plant-disease`: Cotton foliar diseases & healthy plants.
+  - `EnmmmmOvO/insect-pest-dataset` (MIT / IP102): Agricultural pest recognition dataset.
+  - `Soil_Type_Identification`: Alluvial, Black Cotton, Clay, Loamy, Red Laterite, and Sandy soil photographs.
+
+---
+
+## 7. RAITANNA Multimodal Architecture, Safety & Evaluation
+
+### Vision Pipeline & Request-Scoped Isolation
+- **Backbone**: Quantized `CLIP ViT-B/32` (`onnxruntime`) + `PlantVillage MobileNetV2` ONNX + CV/morphology tie-breakers (`backend/models_store/clip_vit_b32/`, `clip_*_classifier.pkl`).
+- **Context Isolation**: Every image upload receives a unique `image_request_id`, `message_id`, and `image_sha256`. Visual inference never reads previous chat turns or assistant messages; historical photo follow-ups query saved `ImageAnalysis` DB records explicitly.
+- **Safety Gates**: Rejects severely blurry images (`blur_score < 12.0`) and Out-of-Distribution / non-agricultural images rather than forcing false crop diagnoses.
+
+### Held-Out Vision Evaluation Metrics (`data_pipeline/reports/vision_evaluation_report.md`)
+Evaluated strictly on held-out `test` splits (`training/train_clip_models.py`):
+- **Plants (15 species, `n=338`)**: **79.59%** Accuracy | **79.61%** Weighted F1
+- **Diseases (71 classes, `n=718`)**: **76.32%** Accuracy | **75.19%** Weighted F1
+- **Pests (20 IP102 classes, `n=120`)**: **55.83%** Accuracy | **55.06%** Weighted F1
+- **Soils (6 classes, `n=147`)**: **90.48%** Accuracy | **91.43%** Weighted F1
+
+### Modular APIs Added
+- `POST /api/v1/identify-plant`, `/api/v1/detect-disease`, `/api/v1/identify-pest`, `/api/v1/analyse-soil`
+- `POST /api/v1/soil-report` (real PyMuPDF PDF + text Soil Health Card parser)
+- `POST /api/v1/pesticides/recommend` (strict CIBRC/ICAR label compliance & PHI safety validation)
+- `POST /api/v1/fertilizer/recommend` (STCR & micronutrient deficiency management)
+- `GET /api/v1/knowledge/search` (offline ICAR / UAS / Raitamitra RAG retrieval with citations)
+- `POST /api/v1/voice/converse` (two-way voice call dialogue in Kannada, English, and Hindi)
+- `GET/POST/DELETE /api/v1/conversations/*` & `POST /api/v1/auth/register|login|me` (SQLAlchemy SQLite/PostgreSQL persistence)
+
+### Automated Verification Suites
+```powershell
+$env:PYTHONPATH='backend;.'; python tests/test_end_to_end_raithanna.py
+$env:PYTHONPATH='backend;.'; python tests/test_all_features.py
+```
+
+### Known Limitations
+1. Server-side raw audio transcription (Whisper/Vosk) is optional and not installed locally on CPU; live two-way voice uses the browser's Web Speech API (`kn-IN`, `en-IN`, `hi-IN`) with automatic text fallback.
+2. Scanned image-only Soil Health Card PDFs without embedded text require manual entry in the Soil Lab modal rather than OCR guessing.
+3. Fine-grained deep PyTorch CNN fine-tuning (`training/train.py`) requires a CUDA GPU environment (`torch` + `torchvision`); local inference uses quantized ONNX `CLIP ViT-B/32` + calibrated scikit-learn probes.
