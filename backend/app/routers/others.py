@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.model_loader import ModelRegistry, get_registry
 from app.schemas import (
@@ -14,6 +14,7 @@ from app.schemas import (
     YieldRequest,
 )
 from app.services.growth_service import predict_growth_plan
+from app.services.report_pdf import build_weather_report_pdf
 from app.services.weather_service import get_weather_forecast
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,37 @@ async def get_district_weather(
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         logger.exception("Weather forecast error")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@weather_router.get("/{district}/report.pdf")
+async def download_weather_pdf(
+    district: str,
+    days: int = 15,
+    reg: ModelRegistry = Depends(get_registry),
+) -> Response:
+    """Generate and download an Olive & Sand PDF Weather Forecast report."""
+    if not 1 <= days <= 60:
+        raise HTTPException(status_code=422, detail="days must be between 1 and 60")
+    try:
+        fc = get_weather_forecast(
+            bundle=reg.weather_bundle,
+            weather_hist=reg.weather_hist,
+            district=district,
+            days=days,
+        )
+        pdf_bytes = build_weather_report_pdf(fc)
+        safe_dist = fc.district.replace(" ", "_")
+        filename = f"AgroTech_Weather_{safe_dist}_{days}d_{fc.forecast_from}.pdf"
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.exception("Weather PDF generation error")
         raise HTTPException(status_code=500, detail=str(e))
 
 

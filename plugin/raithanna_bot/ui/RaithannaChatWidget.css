@@ -1,4 +1,4 @@
-/* Raithanna (ರೈತಣ್ಣ) AI Chatbot Widget Styling */
+/* Raithanna (ರೈತಣ್ಣ) AI Chatbot Widget Styling — Deep Olive (#4a492b) + Warm Sand (#bcaa94) */
 
 .raithanna-floating-btn {
   position: fixed;
@@ -8,36 +8,36 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #4a492b 0%, #35341f 100%);
+  color: #fcfaf6;
   padding: 12px 18px;
   border-radius: 50px;
-  box-shadow: 0 10px 25px -5px rgba(22, 101, 52, 0.5), 0 0 20px rgba(34, 197, 94, 0.3);
+  box-shadow: 0 10px 25px -5px rgba(36, 35, 20, 0.45), 0 0 0 1px #bcaa94;
   cursor: pointer;
-  border: 1px solid rgba(74, 222, 128, 0.4);
+  border: 2px solid #bcaa94;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
 }
 
 .raithanna-floating-btn:hover {
   transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 14px 30px -5px rgba(22, 101, 52, 0.6), 0 0 25px rgba(34, 197, 94, 0.45);
+  box-shadow: 0 14px 30px -5px rgba(36, 35, 20, 0.55);
 }
 
 .raithanna-pulse {
   display: inline-block;
   width: 10px;
   height: 10px;
-  background: #4ade80;
+  background: #bcaa94;
   border-radius: 50%;
-  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+  box-shadow: 0 0 0 0 rgba(188, 170, 148, 0.75);
   animation: raithanna-pulse-anim 2s infinite;
 }
 
 @keyframes raithanna-pulse-anim {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(188, 170, 148, 0.75); }
+  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(188, 170, 148, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(188, 170, 148, 0); }
 }
 
 /* Chat Container Window */
@@ -52,12 +52,10 @@
   z-index: 9999;
   display: flex;
   flex-direction: column;
-  background: rgba(13, 23, 16, 0.96);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(74, 222, 128, 0.25);
+  background: #fcfaf6;
+  border: 2px solid #4a492b;
   border-radius: 20px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 35px rgba(22, 101, 52, 0.25);
+  box-shadow: 0 25px 50px -12px rgba(36, 35, 20, 0.45);
   overflow: hidden;
   animation: raithanna-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
@@ -71,8 +69,9 @@
 /* Chat Header */
 .raithanna-header {
   padding: 14px 18px;
-  background: linear-gradient(135deg, rgba(22, 101, 52, 0.8) 0%, rgba(5, 46, 22, 0.9) 100%);
-  border-bottom: 1px solid rgba(74, 222, 128, 0.2);
+  background: linear-gradient(135deg, #4a492b 0%, #35341f 100%);
+  color: #fcfaf6;
+  border-bottom: 3px solid #bcaa94;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -88,8 +87,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(34, 197, 94, 0.2);
-  border: 1.5px solid #4ade80;
+  background: rgba(188, 170, 148, 0.25);
+  border: 1.5px solid #bcaa94;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -97,9 +96,9 @@
 }
 
 .raithanna-lang-toggle {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #e2e8f0;
+  background: rgba(252, 250, 246, 0.14);
+  border: 1px solid #bcaa94;
+  color: #fcfaf6;
   border-radius: 20px;
   padding: 4px 10px;
   font-size: 0.76rem;
@@ -109,9 +108,8 @@
 }
 
 .raithanna-lang-toggle:hover {
-  background: rgba(34, 197, 94, 0.25);
-  border-color: #4ade80;
-  color: #ffffff;
+  background: #bcaa94;
+  color: #242314;
 }
 
 /* Messages area */
@@ -122,6 +120,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  background: #fcfaf6;
 }
 
 .raithanna-msg {
@@ -135,27 +134,28 @@
 
 .raithanna-msg-bot {
   align-self: flex-start;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #f1f5f9;
+  background: #f2e8da;
+  border: 1px solid #bcaa94;
+  color: #242314;
   border-bottom-left-radius: 4px;
 }
 
 .raithanna-msg-user {
   align-self: flex-end;
-  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
-  color: #ffffff;
+  background: #4a492b;
+  color: #fcfaf6;
   border-bottom-right-radius: 4px;
-  box-shadow: 0 4px 12px rgba(22, 101, 52, 0.3);
+  box-shadow: 0 4px 12px rgba(74, 73, 43, 0.22);
 }
 
 .raithanna-audio-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #4ade80;
+  background: #fcfaf6;
+  border: 1px solid #bcaa94;
+  color: #4a492b;
   border-radius: 8px;
   padding: 3px 8px;
   font-size: 0.75rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -165,7 +165,7 @@
 }
 
 .raithanna-audio-btn:hover {
-  background: rgba(74, 222, 128, 0.2);
+  background: #e9ded0;
 }
 
 /* Quick Action Chips */
@@ -174,8 +174,8 @@
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid #d5c7b5;
+  background: #f5efe6;
   scrollbar-width: none;
 }
 .raithanna-chips::-webkit-scrollbar {
@@ -184,9 +184,10 @@
 
 .raithanna-chip-btn {
   white-space: nowrap;
-  background: rgba(34, 197, 94, 0.08);
-  border: 1px solid rgba(74, 222, 128, 0.25);
-  color: #86efac;
+  background: #fcfaf6;
+  border: 1px solid #bcaa94;
+  color: #4a492b;
+  font-weight: 600;
   border-radius: 16px;
   padding: 5px 11px;
   font-size: 0.78rem;
@@ -198,17 +199,17 @@
 }
 
 .raithanna-chip-btn:hover {
-  background: rgba(34, 197, 94, 0.2);
-  border-color: #4ade80;
-  color: #ffffff;
+  background: #4a492b;
+  border-color: #4a492b;
+  color: #fcfaf6;
   transform: translateY(-1px);
 }
 
 /* Input Area */
 .raithanna-input-bar {
   padding: 10px 14px 14px;
-  background: rgba(5, 15, 8, 0.95);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #f5efe6;
+  border-top: 1px solid #bcaa94;
 }
 
 .raithanna-input-row {
@@ -219,11 +220,11 @@
 
 .raithanna-input {
   flex: 1;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #ffffff;
+  border: 1px solid #bcaa94;
   border-radius: 24px;
   padding: 10px 16px;
-  color: #ffffff;
+  color: #242314;
   font-size: 0.92rem;
   font-family: inherit;
   outline: none;
@@ -231,14 +232,14 @@
 }
 
 .raithanna-input:focus {
-  border-color: #4ade80;
-  box-shadow: 0 0 10px rgba(74, 222, 128, 0.2);
+  border-color: #4a492b;
+  box-shadow: 0 0 0 2px rgba(74, 73, 43, 0.15);
 }
 
 .raithanna-icon-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
+  background: #fcfaf6;
+  border: 1px solid #bcaa94;
+  color: #4a492b;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -251,28 +252,28 @@
 }
 
 .raithanna-icon-btn:hover {
-  background: rgba(34, 197, 94, 0.2);
-  color: #4ade80;
-  border-color: #4ade80;
+  background: #4a492b;
+  color: #fcfaf6;
+  border-color: #4a492b;
 }
 
 .raithanna-icon-btn.recording {
-  background: rgba(239, 68, 68, 0.3);
-  border-color: #ef4444;
-  color: #fca5a5;
+  background: #991b1b;
+  border-color: #991b1b;
+  color: #ffffff;
   animation: pulse-recording 1s infinite;
 }
 
 @keyframes pulse-recording {
   0% { transform: scale(1); }
-  50% { transform: scale(1.1); box-shadow: 0 0 10px rgba(239, 68, 68, 0.6); }
+  50% { transform: scale(1.1); box-shadow: 0 0 10px rgba(153, 27, 27, 0.5); }
   100% { transform: scale(1); }
 }
 
 .raithanna-send-btn {
-  background: #16a34a;
+  background: #4a492b;
   border: none;
-  color: #ffffff;
+  color: #fcfaf6;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -285,6 +286,6 @@
 }
 
 .raithanna-send-btn:hover {
-  background: #22c55e;
+  background: #35341f;
   transform: scale(1.05);
 }

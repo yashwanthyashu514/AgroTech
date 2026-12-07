@@ -31,9 +31,10 @@ export default function App() {
       {currentPage !== 'assistant' && <RaithannaChatWidget />}
 
       <footer style={{
-        borderTop: '1px solid var(--border)',
-        padding: '2.5rem 1.5rem',
-        background: 'rgba(5, 10, 6, 0.7)',
+        borderTop: '3px solid #bcaa94',
+        padding: '2.25rem 1.5rem',
+        background: '#4a492b',
+        color: '#f5efe6',
         marginTop: 'auto'
       }}>
         <div style={{
@@ -45,11 +46,11 @@ export default function App() {
           alignItems: 'center',
           gap: '1rem',
           fontSize: '0.85rem',
-          color: 'var(--text-muted)'
+          color: '#e6d9c9'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <span style={{ fontSize: '1.2rem' }}>🌾</span>
-            <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>AgroTech</span>
+            <span style={{ fontWeight: 700, color: '#fcfaf6' }}>AgroTech</span>
             <span>· AI Decision Support for Sustainable Agriculture</span>
           </div>
           <div>

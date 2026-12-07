@@ -306,8 +306,11 @@ export function AIAssistantPage() {
     }
   };
 
-  const renderMessageContent = (rawText) => {
+  const renderMessageContent = (rawText, sender = 'bot') => {
     if (!rawText) return null;
+    const isUser = sender === 'user';
+    const accentColor = isUser ? '#e9ded0' : '#4a492b';
+    const bodyColor = isUser ? '#fcfaf6' : '#242314';
     const lines = rawText.split('\n');
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -317,8 +320,8 @@ export function AIAssistantPage() {
             const closingIdx = line.indexOf(']:');
             return (
               <div key={lIdx} style={{ lineHeight: 1.5 }}>
-                <span style={{ fontWeight: 700, color: '#86efac', marginRight: '6px' }}>{line.substring(0, closingIdx + 2)}</span>
-                <span style={{ color: '#f8fafc' }}>{line.substring(closingIdx + 2)}</span>
+                <span style={{ fontWeight: 700, color: accentColor, marginRight: '6px' }}>{line.substring(0, closingIdx + 2)}</span>
+                <span style={{ color: bodyColor }}>{line.substring(closingIdx + 2)}</span>
               </div>
             );
           }
@@ -327,9 +330,9 @@ export function AIAssistantPage() {
             <div key={lIdx} style={{ lineHeight: 1.5 }}>
               {parts.map((part, pIdx) => {
                 if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-                  return <strong key={pIdx} style={{ color: '#86efac', fontWeight: 700 }}>{part.slice(2, -2)}</strong>;
+                  return <strong key={pIdx} style={{ color: accentColor, fontWeight: 700 }}>{part.slice(2, -2)}</strong>;
                 }
-                return <span key={pIdx}>{part}</span>;
+                return <span key={pIdx} style={{ color: bodyColor }}>{part}</span>;
               })}
             </div>
           );
@@ -607,14 +610,15 @@ export function AIAssistantPage() {
       <div style={{
         display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between',
         alignItems: 'center', gap: '1rem', marginBottom: '1.25rem',
-        padding: '1rem 1.25rem', background: 'rgba(15, 30, 20, 0.78)',
-        border: '1px solid rgba(74, 222, 128, 0.25)', borderRadius: '16px'
+        padding: '1.05rem 1.35rem', background: 'linear-gradient(135deg, #4a492b 0%, #35341f 100%)',
+        border: '2px solid #bcaa94', borderRadius: '16px',
+        boxShadow: '0 6px 20px rgba(74, 73, 43, 0.18)'
       }}>
         <div>
-          <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#f0fdf4', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#fcfaf6', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>🌾</span> {greetings[lang].title}
           </h1>
-          <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: '#86efac' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: '#e9ded0' }}>
             {greetings[lang].sub}
           </p>
         </div>
@@ -623,7 +627,7 @@ export function AIAssistantPage() {
           <button
             onClick={() => setShowHistory(v => !v)}
             style={{
-              background: '#05180d', color: '#86efac', border: '1px solid #16a34a',
+              background: 'rgba(252, 250, 246, 0.14)', color: '#fcfaf6', border: '1px solid #bcaa94',
               borderRadius: '8px', padding: '6px 10px', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer'
             }}
           >
@@ -632,7 +636,7 @@ export function AIAssistantPage() {
           <button
             onClick={startNewChat}
             style={{
-              background: '#166534', color: '#fff', border: '1px solid #22c55e',
+              background: '#bcaa94', color: '#242314', border: '1px solid #fcfaf6',
               borderRadius: '8px', padding: '6px 10px', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer'
             }}
           >
@@ -643,14 +647,14 @@ export function AIAssistantPage() {
             value={district}
             onChange={e => setDistrict(e.target.value)}
             style={{
-              background: '#092314', color: '#ecfdf5', border: '1px solid #16a34a',
+              background: '#35341f', color: '#fcfaf6', border: '1px solid #bcaa94',
               borderRadius: '8px', padding: '6px 10px', fontSize: '0.85rem', fontWeight: 600
             }}
           >
             {KARNATAKA_DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
           </select>
 
-          <div style={{ display: 'flex', background: '#05180d', borderRadius: '8px', border: '1px solid #16a34a', padding: 2 }}>
+          <div style={{ display: 'flex', background: '#35341f', borderRadius: '8px', border: '1px solid #bcaa94', padding: 2 }}>
             {[
               { code: 'kn', label: 'ಕನ್ನಡ' },
               { code: 'en', label: 'English' },
@@ -660,8 +664,8 @@ export function AIAssistantPage() {
                 key={l.code}
                 onClick={() => setLang(l.code)}
                 style={{
-                  background: lang === l.code ? '#16a34a' : 'transparent',
-                  color: lang === l.code ? '#ffffff' : '#9ca3af',
+                  background: lang === l.code ? '#bcaa94' : 'transparent',
+                  color: lang === l.code ? '#242314' : '#e9ded0',
                   border: 'none', padding: '5px 10px', borderRadius: '6px',
                   cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700
                 }}
@@ -676,14 +680,14 @@ export function AIAssistantPage() {
       {/* Saved Conversations Drawer */}
       {showHistory && (
         <div style={{
-          marginBottom: '1rem', padding: '0.9rem 1.1rem', background: 'rgba(9, 25, 16, 0.96)',
-          border: '1px solid #16a34a', borderRadius: '12px'
+          marginBottom: '1rem', padding: '0.9rem 1.1rem', background: '#fcfaf6',
+          border: '1px solid #bcaa94', borderRadius: '12px', boxShadow: '0 4px 16px rgba(74, 73, 43, 0.1)'
         }}>
-          <div style={{ fontWeight: 700, color: '#86efac', marginBottom: '8px', fontSize: '0.9rem' }}>
+          <div style={{ fontWeight: 700, color: '#4a492b', marginBottom: '8px', fontSize: '0.9rem' }}>
             Saved Conversations ({historyList.length})
           </div>
           {historyList.length === 0 ? (
-            <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>No previous conversations saved yet.</div>
+            <div style={{ fontSize: '0.82rem', color: '#6e6552' }}>No previous conversations saved yet.</div>
           ) : (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {historyList.slice(0, 12).map(h => (
@@ -691,10 +695,10 @@ export function AIAssistantPage() {
                   key={h.id}
                   onClick={() => openSavedConversation(h.id)}
                   style={{
-                    background: h.id === conversationId ? '#166534' : '#05180d',
-                    border: '1px solid rgba(74, 222, 128, 0.35)',
-                    color: '#e2e8f0', borderRadius: '8px', padding: '6px 10px',
-                    fontSize: '0.78rem', cursor: 'pointer', maxWidth: '220px',
+                    background: h.id === conversationId ? '#4a492b' : '#efe7dc',
+                    border: '1px solid #bcaa94',
+                    color: h.id === conversationId ? '#fcfaf6' : '#242314', borderRadius: '8px', padding: '6px 10px',
+                    fontSize: '0.78rem', cursor: 'pointer', maxWidth: '220px', fontWeight: 600,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
                   }}
                 >
@@ -718,19 +722,19 @@ export function AIAssistantPage() {
             key={c.id}
             onClick={() => handleCardClick(c)}
             style={{
-              background: 'linear-gradient(135deg, rgba(16, 44, 28, 0.85) 0%, rgba(8, 24, 15, 0.95) 100%)',
-              border: '1px solid rgba(74, 222, 128, 0.25)',
+              background: 'linear-gradient(145deg, #fcfaf6 0%, #efe7dc 100%)',
+              border: '1px solid #bcaa94',
               borderRadius: '14px',
               padding: '1rem',
               textAlign: 'center',
               cursor: 'pointer',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '5px',
-              minHeight: '95px', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
+              minHeight: '95px', boxShadow: '0 4px 12px rgba(74, 73, 43, 0.08)'
             }}
           >
             <span style={{ fontSize: '1.75rem' }}>{c.icon}</span>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#f0fdf4' }}>{c.title[lang]}</div>
-            <div style={{ fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.25 }}>{c.desc[lang]}</div>
+            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#242314' }}>{c.title[lang]}</div>
+            <div style={{ fontSize: '0.74rem', color: '#6e6552', lineHeight: 1.25 }}>{c.desc[lang]}</div>
           </button>
         ))}
       </div>
@@ -738,16 +742,16 @@ export function AIAssistantPage() {
       {/* Live Voice Call Banner */}
       {voiceCallActive && (
         <div style={{
-          marginBottom: '0.85rem', padding: '0.75rem 1rem', background: 'rgba(22, 101, 52, 0.35)',
-          border: '1px solid #22c55e', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+          marginBottom: '0.85rem', padding: '0.75rem 1rem', background: '#4a492b',
+          border: '2px solid #bcaa94', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
         }}>
-          <span style={{ color: '#bbf7d0', fontWeight: 700, fontSize: '0.9rem' }}>
+          <span style={{ color: '#fcfaf6', fontWeight: 700, fontSize: '0.9rem' }}>
             📞 {lang === 'kn' ? 'ಲೈವ್ ಧ್ವನಿ ಕರೆ ಚಾಲನೆಯಲ್ಲಿದೆ — ಮಾತನಾಡಿ...' : 'Live Voice Call Active — Speak naturally in Kannada, English, or Hindi'}
             {recording ? ' 🎙️ Listening...' : (speakingIdx !== null ? ' 🔊 Speaking...' : '')}
           </span>
           <button
             onClick={toggleVoiceCallMode}
-            style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: '8px', padding: '5px 12px', cursor: 'pointer', fontWeight: 700 }}
+            style={{ background: '#991b1b', color: '#fff', border: 'none', borderRadius: '8px', padding: '5px 12px', cursor: 'pointer', fontWeight: 700 }}
           >
             📵 {lang === 'kn' ? 'ಕರೆ ಮುಗಿಸಿ' : 'End Call'}
           </button>
@@ -756,8 +760,8 @@ export function AIAssistantPage() {
 
       {/* Conversation Box */}
       <div style={{
-        background: 'rgba(8, 20, 13, 0.88)',
-        border: '1px solid rgba(74, 222, 128, 0.22)',
+        background: '#fcfaf6',
+        border: '1px solid #bcaa94',
         borderRadius: '16px',
         padding: '1.25rem',
         minHeight: '380px',
@@ -766,7 +770,7 @@ export function AIAssistantPage() {
         display: 'flex',
         flexDirection: 'column',
         gap: '12px',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)'
+        boxShadow: '0 8px 28px rgba(74, 73, 43, 0.1)'
       }}>
         {messages.map((m, idx) => (
           <div
@@ -774,11 +778,11 @@ export function AIAssistantPage() {
             style={{
               alignSelf: m.sender === 'user' ? 'flex-end' : 'flex-start',
               maxWidth: '86%',
-              background: m.sender === 'user' ? '#166534' : 'rgba(16, 44, 28, 0.96)',
-              border: m.sender === 'user' ? '1px solid #22c55e' : '1px solid rgba(74, 222, 128, 0.3)',
+              background: m.sender === 'user' ? '#4a492b' : '#f2e8da',
+              border: m.sender === 'user' ? '1px solid #35341f' : '1px solid #bcaa94',
               borderRadius: '12px',
               padding: '12px 14px',
-              color: '#f8fafc',
+              color: m.sender === 'user' ? '#fcfaf6' : '#242314',
               fontSize: '0.92rem',
               lineHeight: 1.5
             }}
@@ -794,22 +798,22 @@ export function AIAssistantPage() {
             {m.sender === 'bot' && (m.confidencePct > 0 || m.imageRequestId) && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
                 {m.confidencePct > 0 && (
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, background: 'rgba(34, 197, 94, 0.2)', color: '#86efac', padding: '2px 8px', borderRadius: '10px' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, background: '#4a492b', color: '#fcfaf6', padding: '2px 8px', borderRadius: '10px' }}>
                     📊 {m.confidencePct}% Confidence
                   </span>
                 )}
                 {m.imageRequestId && (
-                  <span style={{ fontSize: '0.7rem', color: '#94a3b8', background: 'rgba(0,0,0,0.25)', padding: '2px 7px', borderRadius: '10px' }}>
+                  <span style={{ fontSize: '0.7rem', color: '#4a492b', background: '#e6d9c9', padding: '2px 7px', borderRadius: '10px', border: '1px solid #bcaa94' }}>
                     ID: {m.imageRequestId.slice(0, 8)}
                   </span>
                 )}
               </div>
             )}
 
-            {renderMessageContent(m.text)}
+            {renderMessageContent(m.text, m.sender)}
 
             {m.sources && m.sources.length > 0 && (
-              <div style={{ marginTop: '8px', fontSize: '0.74rem', color: '#94a3b8', borderTop: '1px dashed rgba(255,255,255,0.1)', paddingTop: '5px' }}>
+              <div style={{ marginTop: '8px', fontSize: '0.74rem', color: '#6e6552', borderTop: '1px dashed #bcaa94', paddingTop: '5px' }}>
                 📖 Sources: {m.sources.join(' · ')}
               </div>
             )}
@@ -821,21 +825,21 @@ export function AIAssistantPage() {
                   if (p.type === 'feature') executeFeatureRequest(p.featureId, p.file, p.customMsg, p.imgReqId);
                   else handleSend(p.text);
                 }}
-                style={{ marginTop: '8px', background: '#ca8a04', color: '#fff', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '0.78rem', cursor: 'pointer' }}
+                style={{ marginTop: '8px', background: '#92400e', color: '#fff', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '0.78rem', cursor: 'pointer' }}
               >
                 🔄 Retry
               </button>
             )}
 
             {m.sender === 'bot' && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px solid rgba(74, 73, 43, 0.16)', paddingTop: '6px' }}>
                 <button
                   onClick={() => speakText(m.text, idx)}
-                  style={{ background: 'none', border: 'none', color: '#86efac', cursor: 'pointer', fontSize: '0.78rem' }}
+                  style={{ background: 'none', border: 'none', color: '#4a492b', fontWeight: 600, cursor: 'pointer', fontSize: '0.78rem' }}
                 >
                   {speakingIdx === idx ? '⏹️ Stop / ನಿಲ್ಲಿಸಿ' : '🔊 Listen / ಕೇಳಿ'}
                 </button>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{m.time}</span>
+                <span style={{ fontSize: '0.7rem', color: '#6e6552' }}>{m.time}</span>
               </div>
             )}
 
@@ -846,8 +850,8 @@ export function AIAssistantPage() {
                     key={cIdx}
                     onClick={() => handleSend(chip)}
                     style={{
-                      background: 'rgba(34, 197, 94, 0.15)', border: '1px solid #22c55e',
-                      color: '#bbf7d0', borderRadius: '14px', padding: '3px 10px', fontSize: '0.75rem', cursor: 'pointer'
+                      background: '#fcfaf6', border: '1px solid #4a492b',
+                      color: '#4a492b', fontWeight: 600, borderRadius: '14px', padding: '3px 10px', fontSize: '0.75rem', cursor: 'pointer'
                     }}
                   >
                     ✨ {chip}
@@ -859,7 +863,7 @@ export function AIAssistantPage() {
         ))}
 
         {loading && (
-          <div style={{ alignSelf: 'flex-start', background: 'rgba(16, 44, 28, 0.95)', padding: '10px 14px', borderRadius: '12px', color: '#86efac', fontSize: '0.85rem' }}>
+          <div style={{ alignSelf: 'flex-start', background: '#efe7dc', border: '1px solid #bcaa94', padding: '10px 14px', borderRadius: '12px', color: '#4a492b', fontWeight: 600, fontSize: '0.85rem' }}>
             🌾 {lang === 'kn' ? 'ರೈತಣ್ಣ ಕೃಷಿ AI ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ...' : 'Analysing independently with Raitanna AI modules...'}
           </div>
         )}
@@ -869,8 +873,8 @@ export function AIAssistantPage() {
       {/* Input Bar */}
       <div style={{
         marginTop: '1rem', display: 'flex', alignItems: 'center', gap: '8px',
-        background: 'rgba(12, 28, 18, 0.95)', border: '1px solid rgba(74, 222, 128, 0.35)',
-        borderRadius: '30px', padding: '6px 12px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)'
+        background: '#fcfaf6', border: '2px solid #bcaa94',
+        borderRadius: '30px', padding: '6px 12px', boxShadow: '0 4px 18px rgba(74, 73, 43, 0.12)'
       }}>
         <button
           onClick={() => { setActiveFeature('identify_plant'); fileInputRef.current?.click(); }}
@@ -889,7 +893,7 @@ export function AIAssistantPage() {
         <button
           onClick={toggleVoiceRecording}
           title="Single Voice Query"
-          style={{ background: recording ? '#dc2626' : 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', padding: '4px', borderRadius: '50%' }}
+          style={{ background: recording ? '#991b1b' : 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', padding: '4px', borderRadius: '50%' }}
         >
           {recording ? '🔴' : '🎙️'}
         </button>
@@ -897,8 +901,8 @@ export function AIAssistantPage() {
           onClick={toggleVoiceCallMode}
           title="Two-Way Voice Call Mode"
           style={{
-            background: voiceCallActive ? '#16a34a' : 'rgba(22, 163, 74, 0.18)',
-            border: '1px solid #22c55e', color: '#f0fdf4', fontSize: '0.78rem',
+            background: voiceCallActive ? '#4a492b' : '#efe7dc',
+            border: '1px solid #4a492b', color: voiceCallActive ? '#fcfaf6' : '#4a492b', fontSize: '0.78rem',
             fontWeight: 700, cursor: 'pointer', padding: '5px 10px', borderRadius: '16px', whiteSpace: 'nowrap'
           }}
         >
@@ -913,7 +917,7 @@ export function AIAssistantPage() {
           onKeyDown={e => e.key === 'Enter' && handleSend()}
           style={{
             flex: 1, background: 'transparent', border: 'none',
-            color: '#f8fafc', fontSize: '0.95rem', outline: 'none', padding: '8px 4px'
+            color: '#242314', fontSize: '0.95rem', outline: 'none', padding: '8px 4px'
           }}
         />
 
@@ -921,7 +925,7 @@ export function AIAssistantPage() {
           onClick={() => handleSend()}
           disabled={!input.trim()}
           style={{
-            background: '#16a34a', color: '#fff', border: 'none', borderRadius: '50%',
+            background: '#4a492b', color: '#fcfaf6', border: 'none', borderRadius: '50%',
             width: '36px', height: '36px', cursor: 'pointer', fontWeight: 'bold',
             opacity: !input.trim() ? 0.5 : 1
           }}
@@ -930,7 +934,7 @@ export function AIAssistantPage() {
         </button>
       </div>
 
-      <div style={{ textAlign: 'center', marginTop: '0.6rem', fontSize: '0.8rem', color: '#94a3b8' }}>
+      <div style={{ textAlign: 'center', marginTop: '0.6rem', fontSize: '0.8rem', color: '#6e6552' }}>
         Kannada · English · Hindi · Two-Way Voice Call · Request-Scoped Vision Isolation
       </div>
 
@@ -938,14 +942,15 @@ export function AIAssistantPage() {
       {showSoilModal && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.78)', display: 'flex', alignItems: 'center',
+          background: 'rgba(36, 35, 20, 0.72)', display: 'flex', alignItems: 'center',
           justifyContent: 'center', zIndex: 1000, padding: '1rem'
         }}>
           <div style={{
-            background: '#0d2817', border: '1px solid #22c55e', borderRadius: '16px',
-            maxWidth: '470px', width: '100%', padding: '1.5rem', color: '#f0fdf4'
+            background: '#fcfaf6', border: '2px solid #4a492b', borderRadius: '16px',
+            maxWidth: '470px', width: '100%', padding: '1.5rem', color: '#242314',
+            boxShadow: '0 16px 48px rgba(36,35,20,0.3)'
           }}>
-            <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.1rem' }}>
+            <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.1rem', color: '#4a492b' }}>
               🧪 {lang === 'kn' ? 'ಮಣ್ಣು ವಿಶ್ಲೇಷಣೆ (ಫೋಟೋ / PDF / ಲ್ಯಾಬ್ ವರದಿ)' : 'Soil Photo & Soil Health Card Analysis'}
             </h3>
 
@@ -953,24 +958,24 @@ export function AIAssistantPage() {
               <button
                 onClick={() => soilDocInputRef.current?.click()}
                 style={{
-                  flex: 1, background: '#166534', border: '1px solid #4ade80',
-                  color: '#fff', padding: '9px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.84rem'
+                  flex: 1, background: '#4a492b', border: '1px solid #bcaa94',
+                  color: '#fcfaf6', padding: '9px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.84rem'
                 }}
               >
                 📷/📎 {lang === 'kn' ? 'ಮಣ್ಣು ಫೋಟೋ / PDF ಅಪ್ಲೋಡ್' : 'Upload Soil Photo or PDF Report'}
               </button>
             </div>
 
-            <div style={{ fontSize: '0.8rem', color: '#86efac', marginBottom: '8px', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.8rem', color: '#4a492b', marginBottom: '8px', fontWeight: 700 }}>
               {lang === 'kn' ? 'ಅಥವಾ ಲ್ಯಾಬ್ ಅಂಕಿಅಂಶಗಳನ್ನು ನಮೂದಿಸಿ:' : 'Or enter Soil Health Card Lab Measurements:'}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '1.15rem' }}>
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Target Crop</label>
+                <label style={{ fontSize: '0.78rem', color: '#4a492b', fontWeight: 600 }}>Target Crop</label>
                 <select
                   value={soilForm.crop}
                   onChange={e => setSoilForm({ ...soilForm, crop: e.target.value })}
-                  style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
+                  style={{ width: '100%', padding: '6px', background: '#ffffff', border: '1px solid #bcaa94', color: '#242314', borderRadius: '6px' }}
                 >
                   {['maize', 'rice', 'tomato', 'chilli', 'okra', 'cotton', 'ragi', 'sugarcane', 'groundnut', 'wheat', 'arecanut', 'coconut'].map(c => (
                     <option key={c} value={c}>{c.toUpperCase()}</option>
@@ -978,43 +983,43 @@ export function AIAssistantPage() {
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>pH (4.0 - 9.5)</label>
+                <label style={{ fontSize: '0.78rem', color: '#4a492b', fontWeight: 600 }}>pH (4.0 - 9.5)</label>
                 <input
                   type="number" step="0.1" value={soilForm.ph}
                   onChange={e => setSoilForm({ ...soilForm, ph: e.target.value })}
-                  style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
+                  style={{ width: '100%', padding: '6px', background: '#ffffff', border: '1px solid #bcaa94', color: '#242314', borderRadius: '6px' }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Organic Carbon (%)</label>
+                <label style={{ fontSize: '0.78rem', color: '#4a492b', fontWeight: 600 }}>Organic Carbon (%)</label>
                 <input
                   type="number" step="0.05" value={soilForm.oc}
                   onChange={e => setSoilForm({ ...soilForm, oc: e.target.value })}
-                  style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
+                  style={{ width: '100%', padding: '6px', background: '#ffffff', border: '1px solid #bcaa94', color: '#242314', borderRadius: '6px' }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Nitrogen N (kg/ha)</label>
+                <label style={{ fontSize: '0.78rem', color: '#4a492b', fontWeight: 600 }}>Nitrogen N (kg/ha)</label>
                 <input
                   type="number" value={soilForm.n}
                   onChange={e => setSoilForm({ ...soilForm, n: e.target.value })}
-                  style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
+                  style={{ width: '100%', padding: '6px', background: '#ffffff', border: '1px solid #bcaa94', color: '#242314', borderRadius: '6px' }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Phosphorus P (kg/ha)</label>
+                <label style={{ fontSize: '0.78rem', color: '#4a492b', fontWeight: 600 }}>Phosphorus P (kg/ha)</label>
                 <input
                   type="number" value={soilForm.p}
                   onChange={e => setSoilForm({ ...soilForm, p: e.target.value })}
-                  style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
+                  style={{ width: '100%', padding: '6px', background: '#ffffff', border: '1px solid #bcaa94', color: '#242314', borderRadius: '6px' }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#86efac' }}>Potassium K (kg/ha)</label>
+                <label style={{ fontSize: '0.78rem', color: '#4a492b', fontWeight: 600 }}>Potassium K (kg/ha)</label>
                 <input
                   type="number" value={soilForm.k}
                   onChange={e => setSoilForm({ ...soilForm, k: e.target.value })}
-                  style={{ width: '100%', padding: '6px', background: '#05180d', border: '1px solid #16a34a', color: '#fff', borderRadius: '6px' }}
+                  style={{ width: '100%', padding: '6px', background: '#ffffff', border: '1px solid #bcaa94', color: '#242314', borderRadius: '6px' }}
                 />
               </div>
             </div>
@@ -1022,13 +1027,13 @@ export function AIAssistantPage() {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button
                 onClick={() => setShowSoilModal(false)}
-                style={{ background: 'transparent', border: '1px solid #6b7280', color: '#d1d5db', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer' }}
+                style={{ background: '#efe7dc', border: '1px solid #bcaa94', color: '#4a492b', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}
               >
                 Cancel
               </button>
               <button
                 onClick={handleSoilSubmit}
-                style={{ background: '#16a34a', border: 'none', color: '#fff', padding: '6px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+                style={{ background: '#4a492b', border: 'none', color: '#fcfaf6', padding: '6px 16px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
               >
                 {lang === 'kn' ? 'ವರದಿ ವಿಶ್ಲೇಷಿಸಿ' : 'Analyze Lab Values'}
               </button>

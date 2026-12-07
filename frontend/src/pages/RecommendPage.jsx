@@ -11,7 +11,7 @@ const PRESETS = [
 ];
 
 export function RecommendPage() {
-  const { data, loading, error, submit } = useRecommend();
+  const { data, lastPayload, loading, error, submit } = useRecommend();
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>
@@ -54,15 +54,15 @@ export function RecommendPage() {
           {error && (
             <div className="card" style={{
               padding: '1.5rem',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
-              background: 'rgba(239, 68, 68, 0.08)',
+              border: '1px solid #fca5a5',
+              background: '#fef2f2',
               marginBottom: '1.5rem'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <span style={{ fontSize: '1.5rem' }}>⚠️</span>
                 <div>
-                  <h4 style={{ margin: '0 0 0.25rem 0', color: '#fca5a5' }}>Recommendation Request Failed</h4>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{error}</p>
+                  <h4 style={{ margin: '0 0 0.25rem 0', color: '#991b1b' }}>Recommendation Request Failed</h4>
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#7f1d1d' }}>{error}</p>
                 </div>
               </div>
             </div>
@@ -72,7 +72,7 @@ export function RecommendPage() {
             <div className="card glass-card" style={{ padding: '2.5rem 2rem' }}>
               <div style={{ textAlign: 'center', maxWidth: '540px', margin: '0 auto 2rem' }}>
                 <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🌱</div>
-                <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 700 }}>Ready to Generate Recommendations</h3>
+                <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: '#242314' }}>Ready to Generate Recommendations</h3>
                 <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                   Select your district and taluk on the form above, or click one of the pre-configured Karnataka agro-climatic scenarios below to test instantly:
                 </p>
@@ -87,13 +87,13 @@ export function RecommendPage() {
                     style={{
                       padding: '1.25rem',
                       cursor: 'pointer',
-                      border: '1px solid var(--border)',
+                      border: '1px solid #bcaa94',
                       transition: 'all 0.2s ease',
-                      background: 'rgba(255, 255, 255, 0.02)'
+                      background: '#f5efe6'
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                      <span style={{ fontWeight: 700, color: 'var(--green-400)' }}>{p.district}</span>
+                      <span style={{ fontWeight: 700, color: '#4a492b' }}>{p.district}</span>
                       <span className="badge badge-sky" style={{ fontSize: '0.7rem' }}>{p.season}</span>
                     </div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
@@ -102,7 +102,7 @@ export function RecommendPage() {
                     <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                       {p.desc}
                     </div>
-                    <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: 'var(--green-500)', fontWeight: 600 }}>
+                    <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: '#4a492b', fontWeight: 700 }}>
                       Run Demo →
                     </div>
                   </div>
@@ -111,7 +111,7 @@ export function RecommendPage() {
             </div>
           )}
 
-          {data && <CropResults data={data} />}
+          {data && <CropResults data={data} requestPayload={lastPayload} />}
         </div>
 
       </div>

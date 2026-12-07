@@ -290,8 +290,38 @@ def run_all_tests() -> None:
     assert r_rec.status_code == 200 and len(r_rec.json()["recommendations"]) == 3
     print("[PASS] 20. Existing /api/v1/recommend ML pipeline preserved and passing")
 
+    # 16. Weather Date Anchoring (Current Date) + Weather PDF Download
+    from datetime import date
+    today_str = str(date.today())
+    r_hav = client.get("/api/v1/weather/Haveri", params={"days": 60})
+    assert r_hav.status_code == 200
+    hav_data = r_hav.json()
+    assert hav_data["forecast_from"] == today_str, f"Expected today {today_str}, got {hav_data['forecast_from']}"
+    assert len(hav_data["days"]) == 60 and hav_data["days"][0]["date"] == today_str
+
+    r_hav_pdf = client.get("/api/v1/weather/Haveri/report.pdf", params={"days": 60})
+    assert r_hav_pdf.status_code == 200 and r_hav_pdf.content[:4] == b"%PDF"
+    doc_wx = fitz.open(stream=r_hav_pdf.content, filetype="pdf")
+    wx_pdf_text = "\n".join(p.get_text() for p in doc_wx)
+    assert "Haveri" in wx_pdf_text and today_str in wx_pdf_text and len(doc_wx) >= 1
+    doc_wx.close()
+    print(f"[PASS] 21. Haveri 60-day outlook starts on {today_str} & Weather PDF ({len(r_hav_pdf.content)} bytes) verified")
+
+    # 17. Crop Recommendation Respective Crop PDF Download
+    r_crop_pdf = client.post(
+        "/api/v1/recommend/report.pdf",
+        params={"focus_crop": "maize"},
+        json={"district": "Davanagere", "taluk": "Davanagere", "season": "Kharif", "top_n": 5},
+    )
+    assert r_crop_pdf.status_code == 200 and r_crop_pdf.content[:4] == b"%PDF"
+    doc_crop = fitz.open(stream=r_crop_pdf.content, filetype="pdf")
+    crop_pdf_text = "\n".join(p.get_text() for p in doc_crop)
+    assert "Maize" in crop_pdf_text and "Davanagere" in crop_pdf_text and len(doc_crop) >= 1
+    doc_crop.close()
+    print(f"[PASS] 22. Crop Recommendation respective-crop PDF ({len(r_crop_pdf.content)} bytes) verified")
+
     print("\n" + "=" * 72)
-    print("ALL 20 END-TO-END REGRESSION & VERIFICATION TESTS PASSED!")
+    print("ALL 22 END-TO-END REGRESSION & VERIFICATION TESTS PASSED!")
     print("=" * 72)
 
 

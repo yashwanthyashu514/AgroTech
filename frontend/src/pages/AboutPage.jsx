@@ -1,11 +1,11 @@
 import React from 'react';
 
 const MODULE_COLORS = [
-  { bg: 'rgba(74,222,128,0.12)', border: 'rgba(74,222,128,0.25)', glow: '#4ade80' },
-  { bg: 'rgba(56,189,248,0.12)', border: 'rgba(56,189,248,0.25)', glow: '#38bdf8' },
-  { bg: 'rgba(251,191,36,0.12)', border: 'rgba(251,191,36,0.25)', glow: '#fbbf24' },
-  { bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.25)', glow: '#a78bfa' },
-  { bg: 'rgba(244,114,182,0.12)', border: 'rgba(244,114,182,0.25)', glow: '#f472b6' },
+  { bg: '#f5efe6', border: '#bcaa94', glow: '#4a492b' },
+  { bg: '#efe7dc', border: '#bcaa94', glow: '#35341f' },
+  { bg: '#f5efe6', border: '#bcaa94', glow: '#2c5f78' },
+  { bg: '#efe7dc', border: '#bcaa94', glow: '#73634f' },
+  { bg: '#f5efe6', border: '#bcaa94', glow: '#92400e' },
 ];
 
 const modules = [
@@ -64,40 +64,31 @@ export function AboutPage() {
       {/* ─── Hero Banner ─── */}
       <section style={{
         position: 'relative',
-        padding: '5rem 0 4rem',
+        padding: '4.5rem 0 3.5rem',
+        background: 'linear-gradient(135deg, #4a492b 0%, #35341f 100%)',
+        borderBottom: '4px solid #bcaa94',
         overflow: 'hidden',
       }}>
-        {/* Faded agriculture background */}
         <div style={{
           position: 'absolute', inset: 0,
           backgroundImage: 'url(/agriculture.jpg)',
           backgroundSize: 'cover',
           backgroundPosition: 'center 30%',
-          opacity: 0.07,
-        }} />
-        <div style={{
-          position: 'absolute', inset: 0,
-          background: 'linear-gradient(180deg, transparent 0%, var(--bg-base) 100%)',
-        }} />
-        <div style={{
-          position: 'absolute', inset: 0,
-          background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(22,163,74,0.15) 0%, transparent 70%)',
+          opacity: 0.14,
         }} />
 
         <div className="container" style={{ position: 'relative', textAlign: 'center' }}>
-          <span className="badge badge-green" style={{ marginBottom: '1.25rem', fontSize: '0.82rem' }}>
+          <span style={{ background: '#bcaa94', color: '#242314', padding: '0.28rem 0.9rem', borderRadius: '999px', fontWeight: 700, display: 'inline-block', marginBottom: '1.25rem', fontSize: '0.82rem' }}>
             System Architecture & Engineering
           </span>
           <h1 style={{
             fontWeight: 900,
             marginBottom: '1.25rem',
-            background: 'linear-gradient(135deg, #e8f5e9 0%, #4ade80 50%, #38bdf8 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
+            color: '#fcfaf6',
           }}>
             AgroTech Intelligence System
           </h1>
-          <p style={{ fontSize: '1.1rem', maxWidth: '680px', margin: '0 auto', lineHeight: 1.7 }}>
+          <p style={{ fontSize: '1.1rem', maxWidth: '680px', margin: '0 auto', lineHeight: 1.7, color: '#e9ded0' }}>
             An end-to-end AI decision-support platform replacing agricultural guesswork with rigorous
             machine learning and climatological intelligence for Karnataka farmers.
           </p>
@@ -105,7 +96,7 @@ export function AboutPage() {
           {/* Quick stats */}
           <div style={{
             display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
-            gap: '1.5rem', marginTop: '3rem',
+            gap: '1.5rem', marginTop: '2.75rem',
           }}>
             {[
               { val: '5', label: 'AI Modules' },
@@ -116,18 +107,17 @@ export function AboutPage() {
             ].map(({ val, label }) => (
               <div key={label} style={{
                 padding: '1rem 1.5rem',
-                background: 'rgba(22,163,74,0.06)',
-                border: '1px solid rgba(74,222,128,0.2)',
+                background: 'rgba(252,250,246,0.1)',
+                border: '1px solid #bcaa94',
                 borderRadius: 'var(--radius-md)',
                 textAlign: 'center',
                 backdropFilter: 'blur(8px)',
               }}>
                 <div style={{
                   fontSize: '1.7rem', fontWeight: 900,
-                  background: 'linear-gradient(135deg, #4ade80 0%, #38bdf8 100%)',
-                  WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                  color: '#bcaa94',
                 }}>{val}</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{label}</div>
+                <div style={{ fontSize: '0.78rem', color: '#f5efe6', marginTop: '0.2rem' }}>{label}</div>
               </div>
             ))}
           </div>
@@ -185,14 +175,14 @@ export function AboutPage() {
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                       {subtitle}
                     </div>
-                    <h3 style={{ fontSize: '1.2rem', marginBottom: '0.6rem', color: '#e8f5e9' }}>{title}</h3>
-                    <p style={{ fontSize: '0.9rem', margin: '0 0 1rem', lineHeight: 1.65 }}>{desc}</p>
+                    <h3 style={{ fontSize: '1.2rem', marginBottom: '0.6rem', color: '#242314' }}>{title}</h3>
+                    <p style={{ fontSize: '0.9rem', margin: '0 0 1rem', lineHeight: 1.65, color: 'var(--text-secondary)' }}>{desc}</p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       {tags.map(t => (
                         <span key={t} style={{
                           padding: '0.2rem 0.7rem',
-                          background: `${c.glow}18`,
-                          border: `1px solid ${c.glow}35`,
+                          background: '#fcfaf6',
+                          border: `1px solid ${c.border}`,
                           borderRadius: '999px',
                           fontSize: '0.75rem',
                           color: c.glow,
@@ -211,22 +201,22 @@ export function AboutPage() {
       {/* ─── Model Benchmarks ─── */}
       <section style={{
         padding: '4rem 0',
-        background: 'linear-gradient(135deg, rgba(22,163,74,0.04) 0%, rgba(14,165,233,0.04) 100%)',
-        borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)',
+        background: '#e9ded0',
+        borderTop: '2px solid #bcaa94', borderBottom: '2px solid #bcaa94',
       }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
             <span className="badge badge-sky" style={{ marginBottom: '0.75rem' }}>Validated Performance</span>
-            <h2 style={{ fontWeight: 900 }}>Empirical Model Evaluation</h2>
+            <h2 style={{ fontWeight: 900, color: '#242314' }}>Empirical Model Evaluation</h2>
           </div>
 
-          <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
+          <div className="card" style={{ padding: '0', overflow: 'hidden', border: '1px solid #bcaa94' }}>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
                 <thead>
-                  <tr style={{ background: 'rgba(22,163,74,0.08)' }}>
+                  <tr style={{ background: '#4a492b', color: '#fcfaf6' }}>
                     {['Task', 'Algorithm', 'Metric', 'Score', 'Dataset'].map(h => (
-                      <th key={h} style={{ padding: '1rem 1.25rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }}>
+                      <th key={h} style={{ padding: '1rem 1.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#f5efe6', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid #bcaa94', whiteSpace: 'nowrap' }}>
                         {h}
                       </th>
                     ))}
@@ -235,19 +225,19 @@ export function AboutPage() {
                 <tbody>
                   {benchmarks.map(({ task, algo, metric, score, data }, i) => (
                     <tr key={task} style={{ borderBottom: i < benchmarks.length - 1 ? '1px solid var(--border)' : 'none', transition: 'var(--transition)' }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(34,197,94,0.04)'}
+                      onMouseEnter={e => e.currentTarget.style.background = '#f5efe6'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
-                      <td style={{ padding: '1rem 1.25rem', fontWeight: 700, color: '#e8f5e9' }}>{task}</td>
+                      <td style={{ padding: '1rem 1.25rem', fontWeight: 700, color: '#242314' }}>{task}</td>
                       <td style={{ padding: '1rem 1.25rem', color: 'var(--text-secondary)', fontSize: '0.87rem' }}>{algo}</td>
                       <td style={{ padding: '1rem 1.25rem', color: 'var(--text-secondary)', fontSize: '0.87rem' }}>{metric}</td>
                       <td style={{ padding: '1rem 1.25rem' }}>
                         <span style={{
-                          color: 'var(--green-400)', fontWeight: 800, fontSize: '0.95rem',
-                          background: 'rgba(74,222,128,0.1)',
+                          color: '#4a492b', fontWeight: 800, fontSize: '0.92rem',
+                          background: '#efe7dc',
                           padding: '0.2rem 0.6rem',
                           borderRadius: '6px',
-                          border: '1px solid rgba(74,222,128,0.2)',
+                          border: '1px solid #bcaa94',
                         }}>{score}</span>
                       </td>
                       <td style={{ padding: '1rem 1.25rem', color: 'var(--text-muted)', fontSize: '0.82rem' }}>{data}</td>
@@ -265,7 +255,7 @@ export function AboutPage() {
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
             <span className="badge badge-green" style={{ marginBottom: '0.75rem' }}>Verified Data</span>
-            <h2 style={{ fontWeight: 900 }}>Data Sources & References</h2>
+            <h2 style={{ fontWeight: 900, color: '#242314' }}>Data Sources & References</h2>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
@@ -273,7 +263,7 @@ export function AboutPage() {
               {
                 icon: '🌱',
                 title: 'Agricultural & Soil Databases',
-                color: '#4ade80',
+                color: '#4a492b',
                 items: [
                   'ICAR agronomic handbooks & crop calendars',
                   'ISRIC World Soil Information (SoilGrids 250m)',
@@ -284,7 +274,7 @@ export function AboutPage() {
               {
                 icon: '🌦️',
                 title: 'Meteorological & Satellite Data',
-                color: '#38bdf8',
+                color: '#2c5f78',
                 items: [
                   'India Meteorological Department (IMD) 1991–2025',
                   'NASA POWER Agroclimatology archive',
@@ -295,7 +285,7 @@ export function AboutPage() {
               {
                 icon: '📊',
                 title: 'Yield & Production Records',
-                color: '#fbbf24',
+                color: '#92400e',
                 items: [
                   'Karnataka Directorate of Economics & Statistics',
                   'GoI – District-wise area and production 1998–2014',
@@ -305,8 +295,8 @@ export function AboutPage() {
               },
             ].map(({ icon, title, color, items }) => (
               <div key={title} className="card" style={{
-                border: `1px solid ${color}25`,
-                background: `linear-gradient(135deg, ${color}08 0%, rgba(22,32,25,0.8) 100%)`,
+                border: '1px solid #bcaa94',
+                background: 'linear-gradient(145deg, #fcfaf6 0%, #f2e8da 100%)',
               }}>
                 <div style={{
                   display: 'flex', alignItems: 'center', gap: '0.75rem',

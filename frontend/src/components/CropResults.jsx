@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { api } from '../utils/api';
 
 const CROP_EMOJIS = {
   rice: '🌾', maize: '🌽', chickpea: '🫘', pigeonpeas: '🫘',
@@ -11,7 +12,7 @@ const CROP_EMOJIS = {
 
 function SuitabilityBar({ score }) {
   const pct = Math.round(score * 100);
-  const color = pct >= 70 ? 'var(--green-500)' : pct >= 40 ? 'var(--amber-500)' : '#ef4444';
+  const color = pct >= 70 ? '#4a492b' : pct >= 40 ? '#92400e' : '#991b1b';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
       <div className="progress-bar" style={{ flex: 1 }}>
@@ -28,51 +29,53 @@ function ReasonList({ reasons }) {
       {reasons.map((r, i) => (
         <div key={i} style={{
           display: 'flex', alignItems: 'center', gap: '0.5rem',
-          fontSize: '0.82rem', color: r.status === 'OK' ? 'var(--text-secondary)' : '#fca5a5',
-          padding: '0.3rem 0.5rem',
+          fontSize: '0.82rem', color: r.status === 'OK' ? '#242314' : '#991b1b',
+          padding: '0.35rem 0.6rem',
           borderRadius: 'var(--radius-sm)',
-          background: r.status === 'OK' ? 'rgba(34,197,94,0.05)' : 'rgba(239,68,68,0.08)',
+          background: r.status === 'OK' ? '#efe7dc' : '#fef2f2',
+          border: r.status === 'OK' ? '1px solid #d5c7b5' : '1px solid #fecaca',
         }}>
           <span>{r.status === 'OK' ? '✓' : '⚠'}</span>
           <span style={{ flex: 1 }}><strong>{r.feature}</strong>: {r.value}</span>
-          <span style={{ opacity: 0.7 }}>Typical: {r.typical_range}</span>
+          <span style={{ opacity: 0.78 }}>Typical: {r.typical_range}</span>
         </div>
       ))}
     </div>
   );
 }
 
-function CropCard({ rec, rank, isTop, defaultExpanded }) {
+function CropCard({ rec, rank, isTop, defaultExpanded, onDownloadPdf, downloadingCrop }) {
   const [expanded, setExpanded] = useState(defaultExpanded || false);
   const emoji = CROP_EMOJIS[rec.crop] || '🌱';
-  const pct = Math.round(rec.suitability_score * 100);
+  const isDownloading = downloadingCrop === rec.crop;
 
   return (
     <div className="card fade-in" style={{
-      border: isTop ? '1px solid rgba(34,197,94,0.4)' : undefined,
-      boxShadow: isTop ? '0 0 30px rgba(34,197,94,0.12)' : undefined,
+      border: isTop ? '2px solid #4a492b' : '1px solid #bcaa94',
+      boxShadow: isTop ? '0 8px 28px rgba(74, 73, 43, 0.16)' : undefined,
+      background: '#fcfaf6',
     }}>
       {/* header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         <div style={{
           width: 52, height: 52, borderRadius: 'var(--radius-md)',
-          background: isTop ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.04)',
+          background: isTop ? '#4a492b' : '#efe7dc',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: '1.7rem', flexShrink: 0,
-          border: isTop ? '1px solid rgba(34,197,94,0.3)' : '1px solid var(--border)',
+          border: isTop ? '1px solid #242314' : '1px solid #bcaa94',
         }}>
           {emoji}
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: '200px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <h3 style={{ margin: 0, textTransform: 'capitalize' }}>
+            <h3 style={{ margin: 0, textTransform: 'capitalize', color: '#242314' }}>
               #{rank} {rec.crop}
             </h3>
             {isTop && <span className="badge badge-green">Top Pick</span>}
             <span className="badge badge-blue">{rec.season}</span>
           </div>
           {rec.duration_days && (
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.83rem' }}>
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.83rem', color: 'var(--text-muted)' }}>
               Duration: ~{rec.duration_days} days
               {rec.water_requirement && ` · ${rec.water_requirement}`}
             </p>
@@ -90,12 +93,29 @@ function CropCard({ rec, rank, isTop, defaultExpanded }) {
             )}
           </div>
         </div>
-        <button
-          onClick={() => setExpanded(e => !e)}
-          className="btn btn-secondary"
-          style={{ padding: '0.4rem 0.8rem', fontSize: '0.82rem' }}>
-          {expanded ? 'Less' : 'Details'}
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => onDownloadPdf(rec.crop)}
+            disabled={Boolean(downloadingCrop)}
+            className="btn"
+            style={{
+              padding: '0.45rem 0.85rem',
+              fontSize: '0.82rem',
+              background: '#4a492b',
+              color: '#fcfaf6',
+              border: '1px solid #35341f',
+              fontWeight: 600,
+            }}
+          >
+            {isDownloading ? '⏳ PDF…' : `📄 ${rec.crop.charAt(0).toUpperCase() + rec.crop.slice(1)} PDF`}
+          </button>
+          <button
+            onClick={() => setExpanded(e => !e)}
+            className="btn btn-secondary"
+            style={{ padding: '0.45rem 0.8rem', fontSize: '0.82rem' }}>
+            {expanded ? 'Less' : 'Details'}
+          </button>
+        </div>
       </div>
 
       <SuitabilityBar score={rec.suitability_score} />
@@ -103,38 +123,38 @@ function CropCard({ rec, rank, isTop, defaultExpanded }) {
       {/* Multi-Criteria Intelligence: Soil, Ease, Market */}
       <div style={{
         marginTop: '0.75rem',
-        padding: '0.65rem 0.85rem',
-        background: 'rgba(255, 255, 255, 0.02)',
+        padding: '0.7rem 0.9rem',
+        background: '#f5efe6',
         borderRadius: 'var(--radius-sm)',
-        border: '1px solid var(--border)',
+        border: '1px solid #d5c7b5',
         display: 'flex',
         flexDirection: 'column',
         gap: '0.35rem',
-        fontSize: '0.82rem',
+        fontSize: '0.83rem',
       }}>
         {rec.soil_suitability && (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
             <span>🌍</span>
-            <span style={{ color: 'var(--text-secondary)' }}><strong>Soil Match:</strong> {rec.soil_suitability}</span>
+            <span style={{ color: 'var(--text-primary)' }}><strong>Soil Match:</strong> {rec.soil_suitability}</span>
           </div>
         )}
         {rec.ease_of_growth && (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
             <span>🛠️</span>
-            <span style={{ color: 'var(--text-secondary)' }}><strong>Cultivation:</strong> {rec.ease_of_growth}</span>
+            <span style={{ color: 'var(--text-primary)' }}><strong>Cultivation:</strong> {rec.ease_of_growth}</span>
           </div>
         )}
         {rec.market_demand && (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
             <span>📈</span>
-            <span style={{ color: 'var(--text-secondary)' }}><strong>Mandi & Returns:</strong> {rec.market_demand}</span>
+            <span style={{ color: 'var(--text-primary)' }}><strong>Mandi & Returns:</strong> {rec.market_demand}</span>
           </div>
         )}
       </div>
 
       {/* Temp & Rain range */}
       {(rec.min_temp_c || rec.min_rainfall_mm) && (
-        <div style={{ display: 'flex', gap: '1rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
           {rec.min_temp_c && (
             <span className="tag">🌡 {rec.min_temp_c}°–{rec.max_temp_c}°C</span>
           )}
@@ -148,16 +168,16 @@ function CropCard({ rec, rank, isTop, defaultExpanded }) {
       {rec.yield_prediction && (
         <div style={{
           marginTop: '0.75rem', padding: '0.75rem 1rem',
-          background: 'rgba(34,197,94,0.06)',
+          background: '#efe7dc',
           borderRadius: 'var(--radius-sm)',
-          border: '1px solid rgba(34,197,94,0.15)',
+          border: '1px solid #bcaa94',
           display: 'flex', gap: '1.5rem', flexWrap: 'wrap',
         }}>
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
               Predicted Yield
             </div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--green-400)' }}>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#4a492b' }}>
               {rec.yield_prediction.predicted_t_ha} t/ha
             </div>
           </div>
@@ -166,7 +186,7 @@ function CropCard({ rec, rank, isTop, defaultExpanded }) {
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
                 District 3-yr Avg
               </div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {rec.yield_prediction.district_avg_3yr_t_ha} t/ha
               </div>
             </div>
@@ -198,52 +218,114 @@ function CropCard({ rec, rank, isTop, defaultExpanded }) {
   );
 }
 
-export function CropResults({ data }) {
+export function CropResults({ data, requestPayload }) {
+  const [downloadingCrop, setDownloadingCrop] = useState(null);
+  const [pdfError, setPdfError] = useState(null);
+
   if (!data) return null;
   const { location, season, soil, weather, recommendations, growth_plan, weather_forecast, model_info } = data;
+
+  const effectivePayload = requestPayload || {
+    district: location?.district,
+    taluk: location?.taluk,
+    season,
+    N: soil?.N,
+    P: soil?.P,
+    K: soil?.K,
+    ph: soil?.ph,
+    temperature: weather?.temperature,
+    humidity: weather?.humidity,
+    rainfall: weather?.rainfall,
+    sow_date: growth_plan?.sow_date,
+    top_n: recommendations?.length || 5,
+  };
+
+  const handleDownloadPdf = async (focusCrop = null) => {
+    setDownloadingCrop(focusCrop || '__all__');
+    setPdfError(null);
+    try {
+      await api.downloadRecommendPdf(effectivePayload, focusCrop);
+    } catch (e) {
+      setPdfError(e.message);
+    } finally {
+      setDownloadingCrop(null);
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
 
+      {pdfError && (
+        <div className="alert alert-error" style={{ marginBottom: 0 }}>
+          ⚠️ PDF Export Error: {pdfError}
+        </div>
+      )}
+
       {/* Summary bar */}
-      <div className="card glass-card" style={{ padding: '1.25rem 1.5rem' }}>
+      <div className="card glass-card" style={{ padding: '1.25rem 1.5rem', border: '1px solid #bcaa94' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Location</div>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>{location.taluk}, {location.district}</div>
+            <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#242314' }}>{location.taluk}, {location.district}</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{location.agro_zone}</div>
           </div>
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Soil</div>
-            <div style={{ fontWeight: 600 }}>{location.dominant_soil}</div>
+            <div style={{ fontWeight: 600, color: '#242314' }}>{location.dominant_soil}</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
               N:{soil.N} · P:{soil.P} · K:{soil.K} · pH:{soil.ph}
             </div>
           </div>
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Weather ({season})</div>
-            <div style={{ fontWeight: 600 }}>🌡 {weather.temperature}°C · 💧 {weather.humidity}% · 🌧 {weather.rainfall} mm/mo</div>
+            <div style={{ fontWeight: 600, color: '#242314' }}>🌡 {weather.temperature}°C · 💧 {weather.humidity}% · 🌧 {weather.rainfall} mm/mo</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{weather.source}</div>
           </div>
-          <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Model</div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--green-400)' }}>{model_info.crop_model}</div>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.9rem', flexWrap: 'wrap' }}>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Model</div>
+              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#4a492b' }}>{model_info.crop_model}</div>
+            </div>
+            <button
+              className="btn"
+              onClick={() => handleDownloadPdf(null)}
+              disabled={Boolean(downloadingCrop)}
+              style={{
+                background: '#4a492b',
+                color: '#fcfaf6',
+                border: '1px solid #bcaa94',
+                padding: '0.55rem 1.05rem',
+                fontSize: '0.84rem',
+              }}
+            >
+              {downloadingCrop === '__all__' ? '⏳ Preparing PDF…' : '📄 Full Report PDF'}
+            </button>
           </div>
         </div>
       </div>
 
       {/* Crop recommendations */}
       <div>
-        <div className="section-title">
-          <div className="icon">🌾</div>
-          <div>
-            <h2 style={{ margin: 0 }}>Crop Recommendations</h2>
-            <p style={{ margin: 0, fontSize: '0.85rem' }}>Ranked by AI suitability score for your conditions</p>
+        <div className="section-title" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div className="icon">🌾</div>
+            <div>
+              <h2 style={{ margin: 0 }}>Crop Recommendations</h2>
+              <p style={{ margin: 0, fontSize: '0.85rem' }}>Ranked by AI suitability score · Download respective PDF report per crop</p>
+            </div>
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {recommendations.map((rec, i) => (
-            <CropCard key={rec.crop} rec={rec} rank={i + 1} isTop={i === 0} defaultExpanded={i === 0} />
+            <CropCard
+              key={rec.crop}
+              rec={rec}
+              rank={i + 1}
+              isTop={i === 0}
+              defaultExpanded={i === 0}
+              onDownloadPdf={handleDownloadPdf}
+              downloadingCrop={downloadingCrop}
+            />
           ))}
         </div>
       </div>
@@ -288,8 +370,8 @@ function GrowthPlanSection({ plan }) {
 
 function StageRow({ stage, isLast }) {
   const water_colors = {
-    'Low': 'var(--sky-400)', 'Medium': 'var(--amber-400)',
-    'High': '#f87171', 'Very Low': '#a7c4a3', 'Stop irrigation': 'var(--text-muted)',
+    'Low': '#2c5f78', 'Medium': '#92400e',
+    'High': '#991b1b', 'Very Low': '#4a492b', 'Stop irrigation': 'var(--text-muted)',
   };
   const wc = Object.entries(water_colors).find(([k]) => stage.water_need?.includes(k))?.[1] || 'var(--text-secondary)';
   return (
@@ -302,19 +384,19 @@ function StageRow({ stage, isLast }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
         <div style={{
           width: 12, height: 12, borderRadius: '50%',
-          background: 'var(--green-500)', border: '2px solid var(--green-700)',
+          background: '#4a492b', border: '2px solid #bcaa94',
           marginTop: '0.3rem',
         }} />
-        {!isLast && <div style={{ width: 2, flex: 1, background: 'var(--border)', marginTop: '4px' }} />}
+        {!isLast && <div style={{ width: 2, flex: 1, background: '#bcaa94', marginTop: '4px' }} />}
       </div>
       <div style={{ flex: 1 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-          <strong style={{ fontSize: '0.95rem' }}>{stage.stage}</strong>
+          <strong style={{ fontSize: '0.95rem', color: '#242314' }}>{stage.stage}</strong>
           {stage.critical_irrigation === 'Yes' && (
             <span className="badge badge-blue">Critical Irrigation</span>
           )}
           {stage.water_need && (
-            <span style={{ fontSize: '0.8rem', color: wc, fontWeight: 500 }}>
+            <span style={{ fontSize: '0.8rem', color: wc, fontWeight: 600 }}>
               💧 {stage.water_need}
             </span>
           )}
@@ -331,27 +413,27 @@ function StageRow({ stage, isLast }) {
 
 function WeatherForecastSection({ forecast }) {
   const { summary, days } = forecast;
-  const risk_colors = { Low: 'var(--green-400)', Moderate: 'var(--amber-400)', High: '#f87171' };
+  const risk_colors = { Low: '#4a492b', Moderate: '#92400e', High: '#991b1b' };
   return (
     <div>
       <div className="section-title">
         <div className="icon">🌦️</div>
         <div>
           <h2 style={{ margin: 0 }}>15-Day Weather Forecast</h2>
-          <p style={{ margin: 0, fontSize: '0.85rem' }}>{forecast.district} · from {forecast.forecast_from}</p>
+          <p style={{ margin: 0, fontSize: '0.85rem' }}>{forecast.district} · starting {forecast.forecast_from}</p>
         </div>
       </div>
       {/* Summary */}
       <div className="grid-3" style={{ marginBottom: '1.5rem' }}>
-        <div className="card" style={{ padding: '1rem' }}>
+        <div className="card" style={{ padding: '1rem', border: '1px solid #bcaa94' }}>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Avg Rain Probability</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--sky-400)' }}>{summary.avg_rain_probability_pct}%</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#4a492b' }}>{summary.avg_rain_probability_pct}%</div>
         </div>
-        <div className="card" style={{ padding: '1rem' }}>
+        <div className="card" style={{ padding: '1rem', border: '1px solid #bcaa94' }}>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Expected Rain</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--sky-400)' }}>{summary.total_expected_rain_mm} mm</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#2c5f78' }}>{summary.total_expected_rain_mm} mm</div>
         </div>
-        <div className="card" style={{ padding: '1rem' }}>
+        <div className="card" style={{ padding: '1rem', border: '1px solid #bcaa94' }}>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Irrigation Advisory</div>
           <div style={{ fontSize: '0.88rem', color: 'var(--text-primary)', marginTop: '0.25rem', lineHeight: 1.5 }}>{summary.irrigation_advisory}</div>
         </div>
@@ -362,10 +444,11 @@ function WeatherForecastSection({ forecast }) {
           {days.map((day, i) => (
             <div key={i} className="card" style={{
               padding: '0.9rem', minWidth: '110px', textAlign: 'center',
-              border: day.rain_risk === 'High' ? '1px solid rgba(248,113,113,0.3)' : undefined,
+              background: day.rain_risk === 'High' ? '#fef2f2' : '#fcfaf6',
+              border: day.rain_risk === 'High' ? '1px solid #fca5a5' : '1px solid #bcaa94',
             }}>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
-                {new Date(day.date).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.3rem', fontWeight: 600 }}>
+                {new Date(`${day.date}T00:00:00`).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
               </div>
               <div style={{ fontSize: '1.6rem', margin: '0.3rem 0' }}>
                 {day.rain_probability_pct >= 65 ? '🌧' : day.rain_probability_pct >= 35 ? '🌤' : '☀️'}
@@ -373,17 +456,17 @@ function WeatherForecastSection({ forecast }) {
               <div style={{ fontSize: '0.9rem', fontWeight: 700, color: risk_colors[day.rain_risk] }}>
                 {day.rain_probability_pct}%
               </div>
-              {day.temp_max_c && (
+              {day.temp_max_c !== null && day.temp_max_c !== undefined && (
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
                   {day.temp_min_c}°–{day.temp_max_c}°C
                 </div>
               )}
-              <div style={{ fontSize: '0.72rem', color: 'var(--sky-400)', marginTop: '0.2rem' }}>
+              <div style={{ fontSize: '0.72rem', color: '#2c5f78', fontWeight: 600, marginTop: '0.2rem' }}>
                 {day.expected_rain_mm} mm
               </div>
               <div style={{
                 fontSize: '0.65rem', marginTop: '0.3rem',
-                color: risk_colors[day.rain_risk], fontWeight: 600,
+                color: risk_colors[day.rain_risk], fontWeight: 700,
               }}>
                 {day.rain_risk}
               </div>

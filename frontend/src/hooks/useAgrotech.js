@@ -3,12 +3,14 @@ import { api } from '../utils/api';
 
 export function useRecommend() {
   const [data, setData]       = useState(null);
+  const [lastPayload, setLastPayload] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState(null);
 
   const submit = async (payload) => {
     setLoading(true);
     setError(null);
+    setLastPayload(payload);
     try {
       const res = await api.recommend(payload);
       setData(res);
@@ -19,7 +21,7 @@ export function useRecommend() {
     }
   };
 
-  return { data, loading, error, submit };
+  return { data, lastPayload, loading, error, submit };
 }
 
 export function useWeather(district) {
