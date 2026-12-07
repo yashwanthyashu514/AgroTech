@@ -56,8 +56,8 @@ export function RaithannaChatWidget() {
       .catch(() => {});
 
     // Initial greeting
-    const initialGreetingKn = "ನಮಸ್ಕಾರ ರೈತ ಬಂಧುವೇ! 🙏 ನಾನು ನಿಮ್ಮ ರೈತಣ್ಣ (Raithanna).\nಬೆಳೆ ಶಿಫಾರಸು, ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ, ರೋಗ-ಕೀಟ ಬಾಧೆ, ಗೊಬ್ಬರದ ಪ್ರಮಾಣ, ಮಾರುಕಟ್ಟೆ ಎಪಿಎಂಸಿ ದರ ಅಥವಾ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಬಗ್ಗೆ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಇದ್ದರೂ ಕೇಳಿ.\nಧ್ವನಿ ಮೂಲಕ ಮಾತನಾಡಬಹುದು (🎙️) ಅಥವಾ ನಿಮ್ಮ ಬೆಳೆಯ ಎಲೆಯ ಫೋಟೋ (📷) ಕಳುಹಿಸಬಹುದು!";
-    const initialGreetingEn = "Namaskara Farmer Friend! 🙏 I am your Raithanna (ರೈತಣ್ಣ).\nAsk me anything about crop recommendations, weather, pest remedies, fertilizer dosage, APMC mandi rates, or Karnataka government schemes.\nYou can speak via voice (🎙️) or send a leaf photo (📷)!";
+    const initialGreetingKn = "ನಮಸ್ಕಾರ ರೈತ ಬಂಧುವೇ! ನಾನು ನಿಮ್ಮ ರೈತಣ್ಣ (Raithanna).\nಬೆಳೆ ಶಿಫಾರಸು, ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ, ರೋಗ-ಕೀಟ ಬಾಧೆ, ಗೊಬ್ಬರದ ಪ್ರಮಾಣ, ಮಾರುಕಟ್ಟೆ ಎಪಿಎಂಸಿ ದರ ಅಥವಾ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಬಗ್ಗೆ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಇದ್ದರೂ ಕೇಳಿ.\nಧ್ವನಿ ಮೂಲಕ ಮಾತನಾಡಬಹುದು ಅಥವಾ ನಿಮ್ಮ ಬೆಳೆಯ ಎಲೆಯ ಫೋಟೋ ಕಳುಹಿಸಬಹುದು!";
+    const initialGreetingEn = "Namaskara Farmer Friend! I am your Raithanna (ರೈತಣ್ಣ).\nAsk me anything about crop recommendations, weather, pest remedies, fertilizer dosage, APMC mandi rates, or Karnataka government schemes.\nYou can speak via voice or send a leaf photo!";
 
     setMessages([
       {
@@ -181,11 +181,11 @@ export function RaithannaChatWidget() {
     const isLeaf = fn.includes('leaf') || fn.includes('plant') || fn.includes('crop') || fn.includes('disease');
     let uploadLabel;
     if (isSoil) {
-      uploadLabel = lang === 'kn' ? `🌱 ಮಣ್ಣಿನ ಮಾದರಿ ಫೋಟೋ: ${file.name}` : `🌱 Soil sample photo: ${file.name}`;
+      uploadLabel = lang === 'kn' ? `ಮಣ್ಣಿನ ಮಾದರಿ ಫೋಟೋ: ${file.name}` : `Soil sample photo: ${file.name}`;
     } else if (isLeaf) {
-      uploadLabel = lang === 'kn' ? `🍃 ಸಸ್ಯ/ಎಲೆಯ ಫೋಟೋ: ${file.name}` : `🍃 Plant/leaf photo: ${file.name}`;
+      uploadLabel = lang === 'kn' ? `ಸಸ್ಯ/ಎಲೆಯ ಫೋಟೋ: ${file.name}` : `Plant/leaf photo: ${file.name}`;
     } else {
-      uploadLabel = lang === 'kn' ? `📷 ಫೋಟೋ ಅಪ್ಲೋಡ್: ${file.name}` : `📷 Uploaded photo: ${file.name}`;
+      uploadLabel = lang === 'kn' ? `ಫೋಟೋ ಅಪ್ಲೋಡ್: ${file.name}` : `Uploaded photo: ${file.name}`;
     }
 
     const userMsg = {
@@ -252,7 +252,7 @@ export function RaithannaChatWidget() {
     const userMsg = {
       id: Date.now(),
       sender: 'user',
-      text: lang === 'kn' ? `📎 ದಾಖಲೆ ಲಗತ್ತಿಸಲಾಗಿದೆ: ${file.name}` : `📎 Document attached: ${file.name}`,
+      text: lang === 'kn' ? `ದಾಖಲೆ ಲಗತ್ತಿಸಲಾಗಿದೆ: ${file.name}` : `Document attached: ${file.name}`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     setMessages(prev => [...prev, userMsg]);
@@ -308,10 +308,9 @@ export function RaithannaChatWidget() {
           title={lang === 'kn' ? "ರೈತಣ್ಣ ಕೃಷಿ AI ಸಹಾಯವಾಣಿ" : "Ask Raithanna Farmer Assistant"}
         >
           <span className="raithanna-pulse"></span>
-          <span style={{ fontSize: '1.4rem' }}>👨‍🌾</span>
-          <div style={{ textAlign: 'left', lineHeight: 1.1 }}>
+          <div style={{ textAlign: 'left', lineHeight: 1.15 }}>
             <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>ರೈತಣ್ಣ (Raithanna)</div>
-            <div style={{ fontSize: '0.7rem', opacity: 0.85 }}>AI ಕೃಷಿ ಮಿತ್ರ</div>
+            <div style={{ fontSize: '0.7rem', color: '#e6d9c9' }}>AI ಕೃಷಿ ಮಿತ್ರ</div>
           </div>
         </button>
       )}
@@ -322,15 +321,15 @@ export function RaithannaChatWidget() {
           {/* Header */}
           <div className="raithanna-header">
             <div className="raithanna-header-title">
-              <div className="raithanna-avatar">👨‍🌾</div>
+              <div className="raithanna-avatar">R</div>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
+                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#fcfaf6' }}>
                   {lang === 'kn' ? 'ರೈತಣ್ಣ' : 'Raithanna'}
-                  <span style={{ fontSize: '0.72rem', background: '#22c55e', color: '#000', padding: '1px 6px', borderRadius: '10px', marginLeft: '6px', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.72rem', background: '#bcaa94', color: '#242314', border: '1px solid #b89446', padding: '1px 6px', borderRadius: '10px', marginLeft: '6px', fontWeight: 700 }}>
                     AI
                   </span>
                 </div>
-                <div style={{ fontSize: '0.73rem', color: '#86efac' }}>
+                <div style={{ fontSize: '0.73rem', color: '#e9ded0' }}>
                   {lang === 'kn' ? 'ಕರ್ನಾಟಕ ಕೃಷಿ ಮಿತ್ರ · ಸದಾ ನಿಮ್ಮೊಂದಿಗೆ' : 'Karnataka Agriculture Companion'}
                 </div>
               </div>
@@ -350,14 +349,15 @@ export function RaithannaChatWidget() {
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#94a3b8',
-                  fontSize: '1.25rem',
+                  color: '#e9ded0',
+                  fontSize: '1.1rem',
+                  fontWeight: 700,
                   cursor: 'pointer',
                   padding: '4px',
                   lineHeight: 1
                 }}
               >
-                ✕
+                Close
               </button>
             </div>
           </div>
@@ -384,7 +384,7 @@ export function RaithannaChatWidget() {
                     onClick={() => speakText(m.text)}
                     title={lang === 'kn' ? "ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ" : "Listen aloud"}
                   >
-                    <span>{isSpeaking ? '⏹️ ನಿಲ್ಲಿಸಿ' : '🔊 ಕೇಳಿ (Listen)'}</span>
+                    <span>{isSpeaking ? 'Stop' : 'Listen / ಕೇಳಿ'}</span>
                   </button>
                 )}
 
@@ -411,10 +411,8 @@ export function RaithannaChatWidget() {
                 <button
                   key={`ctx-${idx}`}
                   className="raithanna-chip-btn"
-                  style={{ borderColor: '#22c55e', background: 'rgba(34, 197, 94, 0.12)' }}
                   onClick={() => handleSend(chip)}
                 >
-                  <span>✨</span>
                   <span>{chip}</span>
                 </button>
               ))
@@ -425,7 +423,6 @@ export function RaithannaChatWidget() {
                   className="raithanna-chip-btn"
                   onClick={() => handleSend(lang === 'kn' ? act.prompt_kn : act.prompt_en)}
                 >
-                  <span>{act.icon}</span>
                   <span>{lang === 'kn' ? act.title_kn : act.title_en}</span>
                 </button>
               ))
@@ -457,8 +454,9 @@ export function RaithannaChatWidget() {
                 className="raithanna-icon-btn"
                 onClick={() => photoInputRef.current?.click()}
                 title={lang === 'kn' ? "ಎಲೆಯ ರೋಗದ ಫೋಟೋ ಅಪ್ಲೋಡ್ ಮಾಡಿ" : "Upload Leaf Disease Photo"}
+                style={{ width: 'auto', padding: '0 9px', borderRadius: '8px', fontSize: '0.72rem', fontWeight: 700 }}
               >
-                📷
+                Photo
               </button>
 
               {/* Document Attachment Button */}
@@ -466,8 +464,9 @@ export function RaithannaChatWidget() {
                 className="raithanna-icon-btn"
                 onClick={() => fileInputRef.current?.click()}
                 title={lang === 'kn' ? "ಮಣ್ಣು ವರದಿ / ಫೈಲ್ ಲಗತ್ತಿಸಿ" : "Attach Soil Report / File"}
+                style={{ width: 'auto', padding: '0 9px', borderRadius: '8px', fontSize: '0.72rem', fontWeight: 700 }}
               >
-                📎
+                File
               </button>
 
               {/* Voice Speech Button */}
@@ -475,8 +474,9 @@ export function RaithannaChatWidget() {
                 className={`raithanna-icon-btn ${recording ? 'recording' : ''}`}
                 onClick={toggleVoiceRecording}
                 title={lang === 'kn' ? "ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ (Voice)" : "Speak via Voice"}
+                style={{ width: 'auto', padding: '0 9px', borderRadius: '8px', fontSize: '0.72rem', fontWeight: 700 }}
               >
-                {recording ? '🔴' : '🎙️'}
+                {recording ? 'Stop' : 'Mic'}
               </button>
 
               {/* Text Input */}
@@ -494,8 +494,9 @@ export function RaithannaChatWidget() {
                 className="raithanna-send-btn"
                 onClick={() => handleSend()}
                 disabled={loading || !input.trim()}
+                style={{ width: 'auto', padding: '0 12px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 700 }}
               >
-                ➤
+                Send
               </button>
             </div>
           </div>

@@ -1,16 +1,15 @@
 import React from 'react';
 
 const MODULE_COLORS = [
-  { bg: '#f5efe6', border: '#bcaa94', glow: '#4a492b' },
-  { bg: '#efe7dc', border: '#bcaa94', glow: '#35341f' },
-  { bg: '#f5efe6', border: '#bcaa94', glow: '#2c5f78' },
-  { bg: '#efe7dc', border: '#bcaa94', glow: '#73634f' },
-  { bg: '#f5efe6', border: '#bcaa94', glow: '#92400e' },
+  { bg: '#f5efe6', border: '#242314', accent: '#4a492b' },
+  { bg: '#efe7dc', border: '#242314', accent: '#35341f' },
+  { bg: '#f5efe6', border: '#242314', accent: '#2c5f78' },
+  { bg: '#efe7dc', border: '#242314', accent: '#73634f' },
+  { bg: '#f5efe6', border: '#242314', accent: '#92400e' },
 ];
 
 const modules = [
   {
-    icon: '🗺️',
     num: '01',
     title: 'Location & Soil Intelligence',
     subtitle: 'Module 1',
@@ -18,7 +17,6 @@ const modules = [
     tags: ['175 Taluks', '10 Agro Zones', 'NPK Profiles', 'Auto-mapping'],
   },
   {
-    icon: '🌾',
     num: '02',
     title: 'Crop Recommendation',
     subtitle: 'Module 2',
@@ -26,15 +24,13 @@ const modules = [
     tags: ['22 Crops', 'Random Forest', '99.5% Accuracy', 'ICAR Ranges'],
   },
   {
-    icon: '🌦️',
     num: '03',
     title: 'Weather & Rainfall Forecasting',
     subtitle: 'Module 3',
-    desc: 'Time-series models trained on 383,520 daily observations (1991–2025) across 30 Karnataka districts. Predicts rainfall probability, mm precipitation and temperatures up to 90 days ahead with zero future leakage.',
-    tags: ['383K+ Records', '30 Districts', '90-day Horizon', 'XGBoost'],
+    desc: 'Time-series models trained on 383,520 daily observations (1991–2025) across 30 Karnataka districts. Predicts rainfall probability, mm precipitation and temperatures up to 60 days ahead starting from the current date.',
+    tags: ['383K+ Records', '30 Districts', '60-day Horizon', 'XGBoost'],
   },
   {
-    icon: '📈',
     num: '04',
     title: 'Phenological Growth Staging',
     subtitle: 'Module 4',
@@ -42,7 +38,6 @@ const modules = [
     tags: ['GDD Model', 'FAO-56 Kc', '±3.2 Day Error', 'BBCH Stages'],
   },
   {
-    icon: '⚖️',
     num: '05',
     title: 'Empirical Yield Prediction',
     subtitle: 'Module 5',
@@ -60,13 +55,13 @@ const benchmarks = [
 
 export function AboutPage() {
   return (
-    <div style={{ overflow: 'hidden' }}>
+    <div style={{ overflow: 'hidden', width: '100%', minWidth: 0 }}>
       {/* ─── Hero Banner ─── */}
       <section style={{
         position: 'relative',
         padding: '4.5rem 0 3.5rem',
         background: 'linear-gradient(135deg, #4a492b 0%, #35341f 100%)',
-        borderBottom: '4px solid #bcaa94',
+        borderBottom: '3px solid #b89446',
         overflow: 'hidden',
       }}>
         <div style={{
@@ -78,14 +73,10 @@ export function AboutPage() {
         }} />
 
         <div className="container" style={{ position: 'relative', textAlign: 'center' }}>
-          <span style={{ background: '#bcaa94', color: '#242314', padding: '0.28rem 0.9rem', borderRadius: '999px', fontWeight: 700, display: 'inline-block', marginBottom: '1.25rem', fontSize: '0.82rem' }}>
-            System Architecture & Engineering
+          <span style={{ background: '#bcaa94', color: '#242314', border: '1.5px solid #b89446', padding: '0.28rem 0.9rem', borderRadius: '999px', fontWeight: 700, display: 'inline-block', marginBottom: '1.25rem', fontSize: '0.82rem' }}>
+            System Architecture &amp; Engineering
           </span>
-          <h1 style={{
-            fontWeight: 900,
-            marginBottom: '1.25rem',
-            color: '#fcfaf6',
-          }}>
+          <h1 style={{ fontWeight: 900, marginBottom: '1.25rem', color: '#fcfaf6' }}>
             AgroTech Intelligence System
           </h1>
           <p style={{ fontSize: '1.1rem', maxWidth: '680px', margin: '0 auto', lineHeight: 1.7, color: '#e9ded0' }}>
@@ -96,7 +87,7 @@ export function AboutPage() {
           {/* Quick stats */}
           <div style={{
             display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
-            gap: '1.5rem', marginTop: '2.75rem',
+            gap: '1.25rem', marginTop: '2.75rem',
           }}>
             {[
               { val: '5', label: 'AI Modules' },
@@ -106,17 +97,14 @@ export function AboutPage() {
               { val: '22', label: 'Crops Supported' },
             ].map(({ val, label }) => (
               <div key={label} style={{
-                padding: '1rem 1.5rem',
+                padding: '1rem 1.4rem',
                 background: 'rgba(252,250,246,0.1)',
-                border: '1px solid #bcaa94',
+                border: '1.5px solid #b89446',
                 borderRadius: 'var(--radius-md)',
                 textAlign: 'center',
                 backdropFilter: 'blur(8px)',
               }}>
-                <div style={{
-                  fontSize: '1.7rem', fontWeight: 900,
-                  color: '#bcaa94',
-                }}>{val}</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#d4b46a' }}>{val}</div>
                 <div style={{ fontSize: '0.78rem', color: '#f5efe6', marginTop: '0.2rem' }}>{label}</div>
               </div>
             ))}
@@ -132,8 +120,8 @@ export function AboutPage() {
             <h2 style={{ fontWeight: 900 }}>The 5 Production AI Modules</h2>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            {modules.map(({ icon, num, title, subtitle, desc, tags }, i) => {
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {modules.map(({ num, title, subtitle, desc, tags }, i) => {
               const c = MODULE_COLORS[i];
               return (
                 <div
@@ -141,37 +129,29 @@ export function AboutPage() {
                   className="card"
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '80px 1fr',
-                    gap: '1.5rem',
+                    gridTemplateColumns: '80px minmax(0, 1fr)',
+                    gap: '1.25rem',
                     alignItems: 'start',
-                    border: `1px solid ${c.border}`,
-                    background: `linear-gradient(135deg, ${c.bg} 0%, rgba(22,32,25,0.8) 100%)`,
+                    border: `1.5px solid ${c.border}`,
+                    background: c.bg,
                     transition: 'var(--transition)',
                   }}
                 >
-                  {/* Left: icon + number */}
                   <div style={{ textAlign: 'center' }}>
                     <div style={{
                       width: 56, height: 56,
-                      background: `${c.bg}`,
-                      border: `1px solid ${c.border}`,
+                      background: '#4a492b',
+                      color: '#fcfaf6',
+                      border: '2px solid #b89446',
                       borderRadius: 'var(--radius-md)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '1.8rem', margin: '0 auto 0.5rem',
-                      boxShadow: `0 0 24px ${c.glow}20`,
-                    }}>
-                      {icon}
-                    </div>
-                    <div style={{
-                      fontSize: '0.7rem', fontWeight: 700,
-                      color: c.glow, letterSpacing: '0.1em',
+                      fontSize: '1.2rem', fontWeight: 800, margin: '0 auto 0.4rem',
                     }}>
                       {num}
                     </div>
                   </div>
 
-                  {/* Right: content */}
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                       {subtitle}
                     </div>
@@ -182,10 +162,10 @@ export function AboutPage() {
                         <span key={t} style={{
                           padding: '0.2rem 0.7rem',
                           background: '#fcfaf6',
-                          border: `1px solid ${c.border}`,
+                          border: '1px solid #b89446',
                           borderRadius: '999px',
                           fontSize: '0.75rem',
-                          color: c.glow,
+                          color: c.accent,
                           fontWeight: 600,
                         }}>{t}</span>
                       ))}
@@ -202,7 +182,7 @@ export function AboutPage() {
       <section style={{
         padding: '4rem 0',
         background: '#e9ded0',
-        borderTop: '2px solid #bcaa94', borderBottom: '2px solid #bcaa94',
+        borderTop: '2px solid #b89446', borderBottom: '2px solid #b89446',
       }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
@@ -210,13 +190,13 @@ export function AboutPage() {
             <h2 style={{ fontWeight: 900, color: '#242314' }}>Empirical Model Evaluation</h2>
           </div>
 
-          <div className="card" style={{ padding: '0', overflow: 'hidden', border: '1px solid #bcaa94' }}>
+          <div className="card" style={{ padding: '0', overflow: 'hidden', border: '1.5px solid #242314' }}>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
                 <thead>
                   <tr style={{ background: '#4a492b', color: '#fcfaf6' }}>
                     {['Task', 'Algorithm', 'Metric', 'Score', 'Dataset'].map(h => (
-                      <th key={h} style={{ padding: '1rem 1.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#f5efe6', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '1px solid #bcaa94', whiteSpace: 'nowrap' }}>
+                      <th key={h} style={{ padding: '1rem 1.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#f5efe6', textTransform: 'uppercase', letterSpacing: '0.06em', borderBottom: '2px solid #b89446', whiteSpace: 'nowrap' }}>
                         {h}
                       </th>
                     ))}
@@ -224,7 +204,7 @@ export function AboutPage() {
                 </thead>
                 <tbody>
                   {benchmarks.map(({ task, algo, metric, score, data }, i) => (
-                    <tr key={task} style={{ borderBottom: i < benchmarks.length - 1 ? '1px solid var(--border)' : 'none', transition: 'var(--transition)' }}
+                    <tr key={task} style={{ borderBottom: i < benchmarks.length - 1 ? '1px solid rgba(184,148,70,0.45)' : 'none', transition: 'var(--transition)' }}
                       onMouseEnter={e => e.currentTarget.style.background = '#f5efe6'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
@@ -233,11 +213,11 @@ export function AboutPage() {
                       <td style={{ padding: '1rem 1.25rem', color: 'var(--text-secondary)', fontSize: '0.87rem' }}>{metric}</td>
                       <td style={{ padding: '1rem 1.25rem' }}>
                         <span style={{
-                          color: '#4a492b', fontWeight: 800, fontSize: '0.92rem',
+                          color: '#242314', fontWeight: 800, fontSize: '0.92rem',
                           background: '#efe7dc',
                           padding: '0.2rem 0.6rem',
                           borderRadius: '6px',
-                          border: '1px solid #bcaa94',
+                          border: '1px solid #b89446',
                         }}>{score}</span>
                       </td>
                       <td style={{ padding: '1rem 1.25rem', color: 'var(--text-muted)', fontSize: '0.82rem' }}>{data}</td>
@@ -255,13 +235,12 @@ export function AboutPage() {
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
             <span className="badge badge-green" style={{ marginBottom: '0.75rem' }}>Verified Data</span>
-            <h2 style={{ fontWeight: 900, color: '#242314' }}>Data Sources & References</h2>
+            <h2 style={{ fontWeight: 900, color: '#242314' }}>Data Sources &amp; References</h2>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
             {[
               {
-                icon: '🌱',
                 title: 'Agricultural & Soil Databases',
                 color: '#4a492b',
                 items: [
@@ -272,7 +251,6 @@ export function AboutPage() {
                 ],
               },
               {
-                icon: '🌦️',
                 title: 'Meteorological & Satellite Data',
                 color: '#2c5f78',
                 items: [
@@ -283,7 +261,6 @@ export function AboutPage() {
                 ],
               },
               {
-                icon: '📊',
                 title: 'Yield & Production Records',
                 color: '#92400e',
                 items: [
@@ -293,18 +270,16 @@ export function AboutPage() {
                   'APMC mandi price archives',
                 ],
               },
-            ].map(({ icon, title, color, items }) => (
+            ].map(({ title, color, items }) => (
               <div key={title} className="card" style={{
-                border: '1px solid #bcaa94',
+                border: '1.5px solid #242314',
                 background: 'linear-gradient(145deg, #fcfaf6 0%, #f2e8da 100%)',
               }}>
                 <div style={{
-                  display: 'flex', alignItems: 'center', gap: '0.75rem',
                   marginBottom: '1rem', paddingBottom: '0.75rem',
-                  borderBottom: '1px solid var(--border)',
+                  borderBottom: '1px solid #b89446',
                 }}>
-                  <span style={{ fontSize: '1.4rem' }}>{icon}</span>
-                  <h4 style={{ margin: 0, color, fontSize: '0.95rem' }}>{title}</h4>
+                  <h4 style={{ margin: 0, color, fontSize: '0.98rem' }}>{title}</h4>
                 </div>
                 <ul style={{ margin: 0, paddingLeft: '1.2rem', color: 'var(--text-secondary)', fontSize: '0.87rem', lineHeight: 1.8 }}>
                   {items.map(item => <li key={item}>{item}</li>)}

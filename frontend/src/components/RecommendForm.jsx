@@ -41,12 +41,12 @@ export function RecommendForm({ onSubmit, loading }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', minWidth: 0 }}>
 
       {/* Location */}
       <div className="card" style={{ padding: '1.5rem' }}>
         <div className="card-header">
-          <span className="card-icon">📍</span>
+          <span className="card-icon">01</span>
           <h3 style={{ margin: 0 }}>Location</h3>
         </div>
         <div className="grid-2">
@@ -85,9 +85,9 @@ export function RecommendForm({ onSubmit, loading }) {
       <div className="card" style={{ padding: '1.5rem' }}>
         <div className="card-header" style={{ cursor: 'pointer', marginBottom: 0 }}
           onClick={() => setShowSoil(!showSoil)}>
-          <span className="card-icon">🧪</span>
+          <span className="card-icon">02</span>
           <h3 style={{ margin: 0, flex: 1 }}>Soil Health Card Values</h3>
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 600 }}>
             {showSoil ? 'Hide' : 'Enter values (optional)'}
           </span>
         </div>
@@ -119,9 +119,9 @@ export function RecommendForm({ onSubmit, loading }) {
       <div className="card" style={{ padding: '1.5rem' }}>
         <div className="card-header" style={{ cursor: 'pointer', marginBottom: 0 }}
           onClick={() => setShowWeather(!showWeather)}>
-          <span className="card-icon">🌦️</span>
+          <span className="card-icon">03</span>
           <h3 style={{ margin: 0, flex: 1 }}>Override Weather</h3>
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 600 }}>
             {showWeather ? 'Hide' : 'Optional – uses historical data if left blank'}
           </span>
         </div>
@@ -144,28 +144,17 @@ export function RecommendForm({ onSubmit, loading }) {
       </div>
 
       {/* Number of crops */}
-      <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: '1rem' }}>
+      <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
         <label className="form-label" style={{ whiteSpace: 'nowrap' }}>Show top</label>
         <input type="range" min={1} max={10} value={form.top_n}
           onChange={e => set('top_n', parseInt(e.target.value))}
-          style={{ flex: 1, accentColor: 'var(--green-500)' }} />
-        <span style={{ minWidth: '2rem', color: 'var(--green-400)', fontWeight: 600 }}>{form.top_n}</span>
+          style={{ flex: 1, minWidth: '140px', accentColor: '#4a492b' }} />
+        <span style={{ minWidth: '2rem', color: '#4a492b', fontWeight: 700 }}>{form.top_n}</span>
         <label className="form-label">crops</label>
       </div>
 
       <button type="submit" className="btn btn-primary btn-lg" disabled={loading || !form.district}>
-        {loading ? (
-          <>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              style={{ animation: 'spin 1s linear infinite' }}>
-              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 60"
-                strokeLinecap="round" />
-            </svg>
-            Analysing…
-          </>
-        ) : (
-          <>🌱 Get Crop Recommendations</>
-        )}
+        {loading ? 'Analysing…' : 'Get Crop Recommendations'}
       </button>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>

@@ -16,10 +16,10 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', width: '100%', maxWidth: '100vw', overflowX: 'hidden', display: 'flex', flexDirection: 'column' }}>
       <Navbar currentPage={currentPage} onNavigate={navigateTo} />
 
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1, width: '100%', minWidth: 0 }}>
         {currentPage === 'home' && <HomePage onNavigate={navigateTo} />}
         {currentPage === 'assistant' && <AIAssistantPage />}
         {currentPage === 'recommend' && <RecommendPage />}
@@ -31,7 +31,7 @@ export default function App() {
       {currentPage !== 'assistant' && <RaithannaChatWidget />}
 
       <footer style={{
-        borderTop: '3px solid #bcaa94',
+        borderTop: '3px solid #b89446',
         padding: '2.25rem 1.5rem',
         background: '#4a492b',
         color: '#f5efe6',
@@ -49,7 +49,6 @@ export default function App() {
           color: '#e6d9c9'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ fontSize: '1.2rem' }}>🌾</span>
             <span style={{ fontWeight: 700, color: '#fcfaf6' }}>AgroTech</span>
             <span>· AI Decision Support for Sustainable Agriculture</span>
           </div>

@@ -5,24 +5,19 @@ import { api } from '../utils/api';
 const HORIZONS = [7, 15, 30, 45, 60];
 
 const RISK_CONFIG = {
-  'High':     { bg: '#fef2f2', border: '#fca5a5', color: '#991b1b', icon: '🌧️', label: 'High Rain' },
-  'Moderate': { bg: '#fffbeb', border: '#fcd34d', color: '#92400e', icon: '🌦️', label: 'Moderate' },
-  'Low':      { bg: '#fcfaf6', border: '#bcaa94', color: '#4a492b', icon: '☀️', label: 'Low Risk' },
+  'High':     { bg: '#fef2f2', border: '#991b1b', color: '#991b1b', label: 'High Rain' },
+  'Moderate': { bg: '#fffbeb', border: '#b89446', color: '#92400e', label: 'Moderate' },
+  'Low':      { bg: '#fcfaf6', border: '#242314', color: '#4a492b', label: 'Low Risk' },
 };
 
-function KPICard({ label, value, sub, icon, color }) {
+function KPICard({ label, value, sub, color }) {
   return (
     <div className="card" style={{
       padding: '1.4rem',
-      border: '1px solid #bcaa94',
+      border: '1.5px solid #242314',
       background: 'linear-gradient(145deg, #fcfaf6 0%, #efe7dc 100%)',
       position: 'relative', overflow: 'hidden',
     }}>
-      <div style={{
-        position: 'absolute', top: '-16px', right: '-8px',
-        fontSize: '3.8rem', opacity: 0.12, userSelect: 'none',
-        lineHeight: 1,
-      }}>{icon}</div>
       <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.45rem' }}>
         {label}
       </div>
@@ -78,13 +73,13 @@ export function WeatherPage() {
   const dayList = forecast?.days || [];
 
   return (
-    <div style={{ overflow: 'hidden' }}>
-      {/* ─── Page Hero (Deep Olive & Warm Sand) ─── */}
+    <div style={{ overflow: 'hidden', width: '100%', minWidth: 0 }}>
+      {/* ─── Page Hero (Deep Olive & Gold Border) ─── */}
       <section style={{
         position: 'relative',
         padding: '3.5rem 0 2.75rem',
         background: 'linear-gradient(135deg, #4a492b 0%, #35341f 100%)',
-        borderBottom: '4px solid #bcaa94',
+        borderBottom: '3px solid #b89446',
         overflow: 'hidden',
       }}>
         <div style={{
@@ -99,14 +94,11 @@ export function WeatherPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
             <span style={{
               background: '#bcaa94', color: '#242314', padding: '0.25rem 0.75rem',
-              borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700,
+              borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #b89446',
             }}>Module 3 · Time-Series ML</span>
             <span style={{ fontSize: '0.82rem', color: '#e9ded0' }}>34-Year IMD Climate Reanalysis · 30 Karnataka Districts · Live Date Forecast</span>
           </div>
-          <h1 style={{
-            fontWeight: 900, marginBottom: '0.75rem',
-            color: '#fcfaf6',
-          }}>
+          <h1 style={{ fontWeight: 900, marginBottom: '0.75rem', color: '#fcfaf6' }}>
             District Agro-Weather Forecasting
           </h1>
           <p style={{ maxWidth: '680px', fontSize: '1.02rem', lineHeight: 1.6, color: '#e9ded0' }}>
@@ -118,22 +110,21 @@ export function WeatherPage() {
 
       {/* ─── Control Bar ─── */}
       <div className="container" style={{ marginTop: '-1.25rem', marginBottom: '2rem', position: 'relative', zIndex: 2 }}>
-        <div className="card glass-card" style={{ padding: '1.5rem', border: '1px solid #bcaa94', background: '#fcfaf6' }}>
+        <div className="card glass-card" style={{ padding: '1.5rem', border: '1.5px solid #242314', background: '#fcfaf6' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', alignItems: 'flex-end' }}>
             <div style={{ minWidth: '210px', flex: 1 }}>
-              <label className="form-label">📍 Karnataka District</label>
+              <label className="form-label">Karnataka District</label>
               <select
                 className="form-select"
                 value={district}
                 onChange={e => setDistrict(e.target.value)}
-                style={{ borderColor: '#bcaa94' }}
               >
                 {districts.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="form-label">📅 Forecast Horizon</label>
+              <label className="form-label">Forecast Horizon</label>
               <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                 {HORIZONS.map(h => (
                   <button
@@ -142,9 +133,9 @@ export function WeatherPage() {
                     style={{
                       padding: '0.5rem 0.95rem',
                       borderRadius: 'var(--radius-sm)',
-                      border: days === h ? '1px solid #4a492b' : '1px solid #bcaa94',
+                      border: days === h ? '1.5px solid #b89446' : '1.5px solid #242314',
                       background: days === h ? '#4a492b' : '#f5efe6',
-                      color: days === h ? '#fcfaf6' : '#4a492b',
+                      color: days === h ? '#fcfaf6' : '#242314',
                       fontWeight: 700,
                       fontSize: '0.88rem',
                       cursor: 'pointer',
@@ -164,7 +155,7 @@ export function WeatherPage() {
                 disabled={loading}
                 style={{ padding: '0.65rem 1.25rem' }}
               >
-                {loading ? '⏳ Loading…' : '🔄 Refresh'}
+                {loading ? 'Loading…' : 'Refresh'}
               </button>
               <button
                 className="btn"
@@ -173,12 +164,12 @@ export function WeatherPage() {
                 style={{
                   background: '#bcaa94',
                   color: '#242314',
-                  border: '1px solid #4a492b',
+                  border: '1.5px solid #242314',
                   padding: '0.65rem 1.25rem',
                   fontWeight: 700,
                 }}
               >
-                {pdfLoading ? '⏳ Preparing PDF…' : '📄 Download Weather PDF'}
+                {pdfLoading ? 'Preparing PDF…' : 'Download Weather PDF'}
               </button>
             </div>
           </div>
@@ -188,8 +179,8 @@ export function WeatherPage() {
       <div className="container" style={{ paddingBottom: '4rem' }}>
         {/* Loading */}
         {loading && (
-          <div className="card glass-card" style={{ padding: '4rem', textAlign: 'center', border: '1px solid #bcaa94' }}>
-            <div className="spinner" style={{ width: 48, height: 48, margin: '0 auto 1.25rem', borderWidth: 3, borderColor: 'rgba(188,170,148,0.4)', borderTopColor: '#4a492b' }} />
+          <div className="card glass-card" style={{ padding: '4rem', textAlign: 'center' }}>
+            <div className="spinner" style={{ width: 48, height: 48, margin: '0 auto 1.25rem', borderWidth: 3, borderColor: 'rgba(184,148,70,0.4)', borderTopColor: '#4a492b' }} />
             <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)' }}>
               Generating {days}-day meteorological forecast for <strong style={{ color: '#4a492b' }}>{district}</strong>…
             </p>
@@ -198,8 +189,8 @@ export function WeatherPage() {
 
         {/* Error */}
         {error && !loading && (
-          <div className="card" style={{ padding: '1.5rem', border: '1px solid #fca5a5', background: '#fef2f2' }}>
-            <div style={{ color: '#991b1b', fontWeight: 700, marginBottom: '0.25rem' }}>⚠️ Weather request failed</div>
+          <div className="card" style={{ padding: '1.5rem', border: '1.5px solid #991b1b', background: '#fef2f2' }}>
+            <div style={{ color: '#991b1b', fontWeight: 700, marginBottom: '0.25rem' }}>Weather request failed</div>
             <div style={{ fontSize: '0.88rem', color: '#7f1d1d' }}>{error}</div>
           </div>
         )}
@@ -218,28 +209,24 @@ export function WeatherPage() {
                 label="Mean Rain Probability"
                 value={`${summary.avg_rain_probability_pct ?? 0}%`}
                 sub={`Averaged over next ${days} days`}
-                icon="🌧️"
                 color="#4a492b"
               />
               <KPICard
                 label="Total Expected Rainfall"
                 value={`${summary.total_expected_rain_mm ?? 0} mm`}
                 sub={`${summary.rainy_days_forecast ?? 0} rainy days forecast`}
-                icon="💧"
                 color="#2c5f78"
               />
               <KPICard
                 label="Avg Max Temperature"
                 value={summary.avg_temp_max_c ? `${summary.avg_temp_max_c}°C` : '—'}
                 sub="Average daily high"
-                icon="🌡️"
                 color="#92400e"
               />
               <KPICard
                 label="Irrigation Advisory"
                 value={summary.irrigation_advisory?.split('—')[0]?.trim() || 'Monitor'}
                 sub={summary.irrigation_advisory || 'Keep monitoring soil moisture.'}
-                icon="🚿"
                 color="#35341f"
               />
             </div>
@@ -247,22 +234,11 @@ export function WeatherPage() {
             {/* Daily grid */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{
-                    width: 42, height: 42,
-                    background: '#4a492b',
-                    color: '#fcfaf6',
-                    border: '1px solid #bcaa94',
-                    borderRadius: 'var(--radius-sm)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '1.2rem',
-                  }}>🌦️</div>
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: '1.35rem', color: '#242314' }}>{district} · {days}-Day Outlook</h2>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                      Starting {forecast.forecast_from} (Current Date)
-                    </p>
-                  </div>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '1.35rem', color: '#242314' }}>{district} · {days}-Day Outlook</h2>
+                  <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    Starting {forecast.forecast_from} (Current Date)
+                  </p>
                 </div>
                 <button
                   className="btn btn-secondary"
@@ -270,7 +246,7 @@ export function WeatherPage() {
                   disabled={pdfLoading}
                   style={{ fontSize: '0.86rem', padding: '0.5rem 1rem' }}
                 >
-                  {pdfLoading ? '⏳ Exporting PDF…' : `📄 Export ${days}-Day Forecast PDF`}
+                  {pdfLoading ? 'Exporting PDF…' : `Export ${days}-Day Forecast PDF`}
                 </button>
               </div>
 
@@ -278,6 +254,7 @@ export function WeatherPage() {
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(138px, 1fr))',
                 gap: '0.85rem',
+                width: '100%',
               }}>
                 {dayList.map((d, i) => {
                   const conf = RISK_CONFIG[d.rain_risk] || RISK_CONFIG['Low'];
@@ -292,7 +269,7 @@ export function WeatherPage() {
                         padding: '1rem 0.85rem',
                         textAlign: 'center',
                         background: conf.bg,
-                        border: `1px solid ${conf.border}`,
+                        border: `1.5px solid ${conf.border}`,
                         cursor: 'default',
                         animation: 'fadeIn 0.4s ease forwards',
                         animationDelay: `${i * 0.015}s`,
@@ -302,18 +279,16 @@ export function WeatherPage() {
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.04em' }}>
                         {weekday}
                       </div>
-                      <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.4rem' }}>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.45rem' }}>
                         {dateStr}
                       </div>
 
-                      <div style={{ fontSize: '1.9rem', margin: '0.25rem 0' }}>{conf.icon}</div>
-
-                      <div style={{ fontSize: '1.25rem', fontWeight: 900, color: conf.color, lineHeight: 1 }}>
+                      <div style={{ fontSize: '1.35rem', fontWeight: 900, color: conf.color, lineHeight: 1 }}>
                         {d.rain_probability_pct}%
                       </div>
                       <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '0.6rem' }}>rain prob.</div>
 
-                      <div style={{ borderTop: '1px solid rgba(74,73,43,0.16)', paddingTop: '0.5rem', marginBottom: '0.5rem' }}>
+                      <div style={{ borderTop: '1px solid rgba(184,148,70,0.45)', paddingTop: '0.5rem', marginBottom: '0.5rem' }}>
                         <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#2c5f78' }}>
                           {d.expected_rain_mm} mm
                         </div>
@@ -347,8 +322,7 @@ export function WeatherPage() {
 
         {/* Empty state */}
         {!loading && !forecast && !error && (
-          <div className="card glass-card" style={{ padding: '4rem', textAlign: 'center', border: '1px solid #bcaa94' }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>🌦️</div>
+          <div className="card glass-card" style={{ padding: '4rem', textAlign: 'center' }}>
             <h3 style={{ marginBottom: '0.5rem' }}>Select a District</h3>
             <p style={{ margin: 0 }}>Choose a Karnataka district above to load the AI weather forecast.</p>
           </div>

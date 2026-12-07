@@ -14,33 +14,33 @@ export function RecommendPage() {
   const { data, lastPayload, loading, error, submit } = useRecommend();
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>
+    <div style={{ width: '100%', maxWidth: '1200px', minWidth: 0, margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>
       
       {/* Header */}
-      <div style={{ marginBottom: '2.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+      <div style={{ marginBottom: '2.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
           <span className="badge badge-green">AI Advisory Engine</span>
           <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Karnataka State Coverage (30 Districts)</span>
         </div>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 800, margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
+        <h1 style={{ fontSize: '2.1rem', fontWeight: 800, margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
           Smart Crop Recommendation & Growth Planner
         </h1>
-        <p style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-secondary)', maxWidth: '750px', lineHeight: 1.5 }}>
-          Enter your location and season. AgroTech automatically infers taluk-level soil chemistry, 34-year rainfall patterns, 
+        <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', maxWidth: '750px', lineHeight: 1.5 }}>
+          Enter your location and season. AgroTech automatically infers taluk-level soil chemistry, 34-year rainfall patterns,
           forecasts 15-day weather, and predicts crop suitability, growth stages, and yield.
         </p>
       </div>
 
       {/* Main Grid: Form + Results */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '2.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '2rem', minWidth: 0, width: '100%' }}>
         
         {/* Form Container */}
-        <div>
+        <div style={{ minWidth: 0, width: '100%' }}>
           <RecommendForm onSubmit={submit} loading={loading} />
         </div>
 
         {/* Status / Output Section */}
-        <div>
+        <div style={{ minWidth: 0, width: '100%' }}>
           {loading && (
             <div className="card glass-card" style={{ padding: '3rem 2rem', textAlign: 'center' }}>
               <div className="spinner" style={{ width: 44, height: 44, margin: '0 auto 1.5rem', borderWidth: 3 }}></div>
@@ -54,31 +54,27 @@ export function RecommendPage() {
           {error && (
             <div className="card" style={{
               padding: '1.5rem',
-              border: '1px solid #fca5a5',
+              border: '1.5px solid #991b1b',
               background: '#fef2f2',
               marginBottom: '1.5rem'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <span style={{ fontSize: '1.5rem' }}>⚠️</span>
-                <div>
-                  <h4 style={{ margin: '0 0 0.25rem 0', color: '#991b1b' }}>Recommendation Request Failed</h4>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#7f1d1d' }}>{error}</p>
-                </div>
+              <div>
+                <h4 style={{ margin: '0 0 0.25rem 0', color: '#991b1b' }}>Recommendation Request Failed</h4>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#7f1d1d' }}>{error}</p>
               </div>
             </div>
           )}
 
           {!loading && !data && !error && (
-            <div className="card glass-card" style={{ padding: '2.5rem 2rem' }}>
+            <div className="card glass-card" style={{ padding: '2.25rem 1.75rem' }}>
               <div style={{ textAlign: 'center', maxWidth: '540px', margin: '0 auto 2rem' }}>
-                <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🌱</div>
                 <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: '#242314' }}>Ready to Generate Recommendations</h3>
                 <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                   Select your district and taluk on the form above, or click one of the pre-configured Karnataka agro-climatic scenarios below to test instantly:
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', width: '100%' }}>
                 {PRESETS.map((p, idx) => (
                   <div
                     key={idx}
@@ -87,7 +83,7 @@ export function RecommendPage() {
                     style={{
                       padding: '1.25rem',
                       cursor: 'pointer',
-                      border: '1px solid #bcaa94',
+                      border: '1.5px solid #242314',
                       transition: 'all 0.2s ease',
                       background: '#f5efe6'
                     }}
@@ -103,7 +99,7 @@ export function RecommendPage() {
                       {p.desc}
                     </div>
                     <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: '#4a492b', fontWeight: 700 }}>
-                      Run Demo →
+                      Run Demo -&gt;
                     </div>
                   </div>
                 ))}
