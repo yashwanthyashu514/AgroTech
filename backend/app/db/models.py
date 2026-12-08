@@ -168,3 +168,63 @@ class VoiceCallSession(Base):
     transcript_json: Mapped[str] = mapped_column(Text, default="[]")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AdminUsageWallet(Base):
+    """Owner-funded operating budget & Phone AI activation state (Kisan Voice is 100% free for farmers)."""
+    __tablename__ = "admin_usage_wallets"
+
+    wallet_id: Mapped[str] = mapped_column(String(80), primary_key=True, default="owner_admin")
+    phone_ai_active: Mapped[bool] = mapped_column(Boolean, default=False)
+    default_state: Mapped[str] = mapped_column(String(80), default="Karnataka")
+    default_district: Mapped[str] = mapped_column(String(80), default="Haveri")
+    default_lang: Mapped[str] = mapped_column(String(16), default="kn")
+    monthly_budget_rs: Mapped[float] = mapped_column(Float, default=1000.0)
+    telephony_spent_rs: Mapped[float] = mapped_column(Float, default=0.0)
+    ai_voice_spent_rs: Mapped[float] = mapped_column(Float, default=0.0)
+    total_spent_rs: Mapped[float] = mapped_column(Float, default=0.0)
+    total_incoming_calls: Mapped[int] = mapped_column(Integer, default=0)
+    total_minutes_used: Mapped[float] = mapped_column(Float, default=0.0)
+    telephony_rate_per_min_rs: Mapped[float] = mapped_column(Float, default=0.80)
+    ai_rate_per_min_rs: Mapped[float] = mapped_column(Float, default=0.20)
+    alert_threshold_pct: Mapped[float] = mapped_column(Float, default=80.0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class TelephonyCallRecord(Base):
+    """Real incoming telephony / Exotel / streaming call record with privacy masking and idempotent billing."""
+    __tablename__ = "telephony_call_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    external_call_sid: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), default="exotel")  # exotel | twilio | browser_voice | terminal_cli
+    caller_masked: Mapped[str] = mapped_column(String(40), default="Anonymous")
+    consent_granted: Mapped[bool] = mapped_column(Boolean, default=True)
+    state_name: Mapped[str] = mapped_column(String(80), default="Karnataka")
+    district: Mapped[str] = mapped_column(String(80), default="Davanagere")
+    detected_lang: Mapped[str] = mapped_column(String(16), default="kn")
+    speech_locale: Mapped[str] = mapped_column(String(16), default="kn-IN")
+    call_status: Mapped[str] = mapped_column(String(24), default="in-progress")  # ringing | in-progress | completed | failed
+    duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    telephony_cost_rs: Mapped[float] = mapped_column(Float, default=0.0)
+    ai_cost_rs: Mapped[float] = mapped_column(Float, default=0.0)
+    total_cost_rs: Mapped[float] = mapped_column(Float, default=0.0)
+    billed_once: Mapped[bool] = mapped_column(Boolean, default=False)
+    booking_ref: Mapped[str] = mapped_column(String(40), index=True)
+    transcript_json: Mapped[str] = mapped_column(Text, default="[]")
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TelephonyErrorLog(Base):
+    """Provider webhook / audio streaming error log for Admin diagnostics."""
+    __tablename__ = "telephony_error_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    external_call_sid: Mapped[Optional[str]] = mapped_column(String(80), nullable=True, index=True)
+    provider: Mapped[str] = mapped_column(String(32), default="exotel")
+    endpoint: Mapped[str] = mapped_column(String(128))
+    error_code: Mapped[str] = mapped_column(String(64), default="UNKNOWN")
+    error_message: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

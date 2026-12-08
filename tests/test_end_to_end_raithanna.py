@@ -362,8 +362,65 @@ def run_all_tests() -> None:
     assert r_xml.status_code == 200 and "<Response>" in r_xml.text and "<Gather" in r_xml.text and 'language="kn-IN"' in r_xml.text
     print("[PASS] 25. Twilio/Exotel TwiML XML IVR webhook verified")
 
+    # 21. Phone AI Auto-Answer Standby Guard (When Deactivated -> zero AI calls/credits used)
+    client.post("/api/v1/ivr/phone-ai/toggle", json={"active": False})
+    r_standby = client.post("/api/v1/ivr/exotel/incoming", json={"CallSid": f"standby-{uuid.uuid4().hex[:8]}"})
+    assert r_standby.status_code == 200 and r_standby.json()["handled_by_ai"] is False
+    print("[PASS] 26. Phone AI INACTIVE standby guard prevents unused incoming-call execution")
+
+    # 22. Activate Phone AI + Real Exotel Incoming Conversation + Follow-Up + Mid-Call Language Switch
+    r_act = client.post("/api/v1/ivr/phone-ai/toggle", json={"active": True, "default_state": "Karnataka", "default_district": "Haveri", "default_lang": "kn"})
+    assert r_act.status_code == 200 and r_act.json()["active"] is True
+
+    exo_sid = f"exo-live-{uuid.uuid4().hex[:8]}"
+    r_exo_1 = client.post("/api/v1/ivr/exotel/incoming", json={"CallSid": exo_sid, "From": "+919876543210"})
+    assert r_exo_1.status_code == 200 and r_exo_1.json()["handled_by_ai"] is True and r_exo_1.json()["speech_locale"] == "kn-IN"
+
+    r_exo_2 = client.post("/api/v1/ivr/exotel/incoming", json={"CallSid": exo_sid, "SpeechResult": "my tomato plants have yellow leaves"})
+    assert r_exo_2.status_code == 200 and "yellow" in r_exo_2.json()["speech_text"].lower()
+
+    r_exo_3 = client.post("/api/v1/ivr/exotel/incoming", json={"CallSid": exo_sid, "SpeechResult": "speak in hindi"})
+    assert r_exo_3.status_code == 200 and r_exo_3.json()["detected_lang"] == "hi" and r_exo_3.json()["speech_locale"] == "hi-IN"
+
+    r_exo_4 = client.post("/api/v1/ivr/exotel/incoming", json={"CallSid": exo_sid, "SpeechResult": "धन्यवाद"})
+    assert r_exo_4.status_code == 200 and r_exo_4.json()["should_end"] is True
+    print("[PASS] 27. Activated Phone AI incoming call greeting, diagnostic follow-up, mid-call language switch & graceful hangup verified")
+
+    # 23. Exotel Voice Agent AI Tool Webhook + Idempotent Owner Billing + Admin Auth
+    r_tool = client.post("/api/v1/ivr/exotel/tool", json={"tool_name": "get_weather", "call_sid": exo_sid, "state": "Karnataka", "district": "Haveri", "lang": "kn"})
+    assert r_tool.status_code == 200 and r_tool.json()["ok"] is True and "Haveri" in r_tool.json()["answer"]
+
+    r_adm_deny = client.get("/api/v1/ivr/admin/usage")
+    assert r_adm_deny.status_code == 403
+    r_st1 = client.post("/api/v1/ivr/exotel/status", json={"CallSid": exo_sid, "Status": "completed", "Duration": 120})
+    assert r_st1.status_code == 200 and r_st1.json()["farmer_charged_rs"] == 0.0
+    spent_after_1 = r_st1.json()["owner_total_spent_rs"]
+    r_st2 = client.post("/api/v1/ivr/exotel/status", json={"CallSid": exo_sid, "Status": "completed", "Duration": 120})
+    assert r_st2.status_code == 200 and r_st2.json()["owner_total_spent_rs"] == spent_after_1
+
+    r_adm = client.get("/api/v1/ivr/admin/usage", headers={"X-Admin-Key": "agrotech-admin-2026"})
+    assert r_adm.status_code == 200 and r_adm.json()["total_incoming_calls"] >= 1
+    print("[PASS] 28. Exotel tool webhook, idempotent owner-only expenditure tracking & Admin auth verified")
+
+    # 24. Real-Time Audio Streaming WebSocket (Exotel/Twilio media stream)
+    import base64
+    ws_sid = f"ws-{uuid.uuid4().hex[:8]}"
+    with client.websocket_connect("/api/v1/ivr/ws/telephony") as ws:
+        ws.send_json({"event": "start", "start": {"callSid": ws_sid, "streamSid": "str-1", "customParameters": {"state": "Karnataka", "district": "Haveri", "lang": "kn"}}})
+        greet = ws.receive_json()
+        assert greet["event"] == "assistant_speech" and greet["speech_locale"] == "kn-IN"
+        silence_pcm = base64.b64encode(b"\x00\x00" * 160).decode("ascii")
+        ws.send_json({"event": "media", "media": {"payload": silence_pcm, "encoding": "pcm16"}})
+        ws.send_json({"event": "transcript", "text": "ಹವಾಮಾನ ಹೇಗಿದೆ?"})
+        wx_msg = ws.receive_json()
+        assert wx_msg["event"] == "assistant_speech" and "Haveri" in wx_msg["display_text"]
+        ws.send_json({"event": "stop"})
+    # Restore safe INACTIVE standby after E2E suite completes
+    client.post("/api/v1/ivr/phone-ai/toggle", json={"active": False})
+    print("[PASS] 29. Real-time bidirectional telephony WebSocket (/ws/telephony) verified")
+
     print("\n" + "=" * 72)
-    print("ALL 25 END-TO-END REGRESSION & VERIFICATION TESTS PASSED!")
+    print("ALL 29 END-TO-END REGRESSION & VERIFICATION TESTS PASSED!")
     print("=" * 72)
 
 

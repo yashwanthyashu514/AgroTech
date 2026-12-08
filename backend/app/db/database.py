@@ -56,9 +56,26 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def init_db() -> None:
-    """Create all database tables if they do not exist."""
+    """Create all database tables and apply non-destructive column migrations if needed."""
+    from sqlalchemy import inspect, text
     from backend.app.db import models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    try:
+        insp = inspect(engine)
+        if insp.has_table("admin_usage_wallets"):
+            existing = {col["name"] for col in insp.get_columns("admin_usage_wallets")}
+            migrations = {
+                "phone_ai_active": "BOOLEAN DEFAULT 0",
+                "default_state": "VARCHAR(80) DEFAULT 'Karnataka'",
+                "default_district": "VARCHAR(80) DEFAULT 'Haveri'",
+                "default_lang": "VARCHAR(16) DEFAULT 'kn'",
+            }
+            with engine.begin() as conn:
+                for col_name, col_def in migrations.items():
+                    if col_name not in existing:
+                        conn.execute(text(f"ALTER TABLE admin_usage_wallets ADD COLUMN {col_name} {col_def}"))
+    except Exception as exc:
+        logger.warning("Non-destructive schema migration notice: %s", exc)
     logger.info("Database initialized (%s)", "SQLite" if _IS_SQLITE else "PostgreSQL")
 
 

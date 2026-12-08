@@ -285,98 +285,78 @@ def _generate_booking_ref() -> str:
 
 
 def get_welcome_prompt(region: Dict[str, Any], balance_rs: float, booking_ref: str) -> Tuple[str, str]:
-    """Return (display_prompt, speakable_prompt) like LPG cylinder booking IVR."""
+    """Return (display_prompt, speakable_prompt) for the FREE public Kisan Voice helpline."""
     lang = region["active_lang"]
     st = region["state"]
     dist = region["district"]
-    mins = int(math.floor(balance_rs))
 
     if lang == "kn":
         disp = (
-            f"ನಮಸ್ಕಾರ! AgroTech ರೈತಣ್ಣ Kisan Voice Helpline ಗೆ ಸ್ವಾಗತ (Ref: {booking_ref}).\n"
-            f"ನಿಮ್ಮ ಪ್ರದೇಶ: {dist}, {st}. ಉಳಿದ ಕರೆ ಕ್ರೆಡಿಟ್: Rs {balance_rs:.0f} ({mins} ನಿಮಿಷಗಳು).\n"
-            f"ದಯವಿಟ್ಟು ಕೀಪ್ಯಾಡ್ ಒತ್ತಿ ಅಥವಾ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ನೇರವಾಗಿ ಮಾತನಾಡಿ:\n"
-            f"1 ಒತ್ತಿ: ಹವಾಮಾನ ಮತ್ತು ನೀರಾವರಿ ಸಲಹೆ\n"
-            f"2 ಒತ್ತಿ: ಬೆಳೆ ಶಿಫಾರಸು ಮತ್ತು APMC ದರ\n"
-            f"3 ಒತ್ತಿ: ಬೆಳೆ ರೋಗ ಮತ್ತು ಕೀಟ ನಿಯಂತ್ರಣ\n"
-            f"4 ಒತ್ತಿ: ಮಣ್ಣು ಗೊಬ್ಬರ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು\n"
-            f"0 ಒತ್ತಿ: ನೇರ AI ಕೃಷಿ ಅಧಿಕಾರಿಯೊಂದಿಗೆ ಮಾತನಾಡಿ | # ಒತ್ತಿ: ಕರೆ ಮುಗಿಸಿ"
+            f"ನಮಸ್ಕಾರ! ರೈತಣ್ಣ ಕೃಷಿ ಸಹಾಯವಾಣಿಗೆ ಸ್ವಾಗತ ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"Kisan Voice - Free Agricultural AI Helpline (ರೈತರಿಗೆ ಸಂಪೂರ್ಣ ಉಚಿತ ಸೇವೆ).\n"
+            f"ನಿಮ್ಮ ಕೃಷಿಗೆ ಸಂಬಂಧಿಸಿದ ಯಾವುದೇ ಪ್ರಶ್ನೆಯನ್ನು ನೇರವಾಗಿ ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ, ಅಥವಾ ಕೀಪ್ಯಾಡ್ ಬಳಸಿ (1: ಹವಾಮಾನ, 2: ಬೆಳೆ, 3: ರೋಗ, 4: ಯೋಜನೆ, #: ಕರೆ ಮುಗಿಸಿ)."
         )
         spk = (
-            f"ನಮಸ್ಕಾರ! AgroTech Kisan Voice Helpline ಗೆ ಸ್ವಾಗತ. ನಿಮ್ಮ ಜಿಲ್ಲೆ {dist}, {st}. "
-            f"ಹವಾಮಾನಕ್ಕೆ 1 ಒತ್ತಿ, ಬೆಳೆ ಶಿಫಾರಸಿಗೆ 2 ಒತ್ತಿ, ರೋಗ ನಿಯಂತ್ರಣಕ್ಕೆ 3 ಒತ್ತಿ, "
-            f"ಅಥವಾ ಈಗಲೇ ಕನ್ನಡದಲ್ಲಿ ನಿಮ್ಮ ಕೃಷಿ ಪ್ರಶ್ನೆಯನ್ನು ನೇರವಾಗಿ ಮಾತನಾಡಿ."
+            f"ನಮಸ್ಕಾರ! ರೈತಣ್ಣ ಕೃಷಿ ಸಹಾಯವಾಣಿಗೆ ಸ್ವಾಗತ. ಇದು ರೈತರಿಗೆ ಸಂಪೂರ್ಣ ಉಚಿತ ಸೇವೆ. "
+            f"ನಿಮ್ಮ ಜಿಲ್ಲೆ {dist}, {st}. ನಿಮಗೆ ಯಾವ ಕೃಷಿ ಮಾಹಿತಿ ಬೇಕಾಗಿದೆ? ದಯವಿಟ್ಟು ನೇರವಾಗಿ ಮಾತನಾಡಿ."
         )
     elif lang == "ur":
         disp = (
-            f"Assalam-o-Alaikum / Namaskar! Welcome to AgroTech Kisan Voice Helpline ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"Kashmiri / Urdu Desk active. Credits: Rs {balance_rs:.0f} ({mins} Minutes).\n"
-            f"Press 1: Weather & Frost/Irrigation | Press 2: Apple, Saffron & Crop Rates | "
-            f"Press 3: Pest & Orchard Spray | Press 4: Soil & PM-KISAN | Press 0: Speak naturally."
+            f"Assalam-o-Alaikum / Namaskar! Welcome to Kisan Voice - Free Agricultural AI Helpline ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"Kashmiri / Urdu Desk active. Farmers are NEVER charged for this helpline.\n"
+            f"Speak naturally about apple orchards, saffron, weather, pest control, or schemes (or press 1-4)."
         )
         spk = (
-            f"Assalam o Alaikum. AgroTech Kisan Voice Helpline {dist}, {st} mein khush amdeed. "
-            f"Mausam ke liye 1 dabayein, fasal aur baagbani ke liye 2 dabayein, ya apni zabaan mein seedhe baat karein."
+            f"Assalam o Alaikum. Kisan Voice muft krishi helpline {dist}, {st} mein khush amdeed. "
+            f"Aap apni zabaan mein kisi bhi fasal, mausam ya keeda marne ki dawai ke baare mein seedhe pooch sakte hain."
         )
     elif lang == "hi":
         disp = (
-            f"नमस्कार! AgroTech किसान वॉइस हेल्पलाइन में आपका स्वागत है ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"कॉल क्रेडिट शेष: Rs {balance_rs:.0f} ({mins} मिनट)। कीपैड दबाएं या सीधे हिंदी में बोलें:\n"
-            f"1 दबाएं: मौसम और सिंचाई सलाह | 2 दबाएं: फसल और मंडी भाव\n"
-            f"3 दबाएं: रोग व कीट नियंत्रण | 4 दबाएं: मिट्टी खाद और सरकारी योजना | 0: लाइव कृषि सलाह"
+            f"नमस्कार! किसान वॉइस - मुफ़्त कृषि AI हेल्पलाइन में आपका स्वागत है ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"यह सेवा किसानों के लिए 100% निःशुल्क है। कृपया मौसम, फसल, रोग या योजना के बारे में सीधे अपनी भाषा में बोलें (या 1-4 दबाएं)।"
         )
         spk = (
-            f"नमस्कार! AgroTech किसान वॉइस हेल्पलाइन में स्वागत है। आपका क्षेत्र {dist}, {st} है। "
-            f"मौसम के लिए 1 दबाएं, फसल सलाह के लिए 2 दबाएं, रोग नियंत्रण के लिए 3 दबाएं, या सीधे हिंदी में अपना सवाल पूछें।"
+            f"नमस्कार! किसान वॉइस मुफ़्त कृषि हेल्पलाइन में आपका स्वागत है। आपका क्षेत्र {dist}, {st} है। "
+            f"आप खेती से जुड़ा कोई भी सवाल सीधे बोलकर पूछ सकते हैं।"
         )
     elif lang == "ta":
         disp = (
-            f"வணக்கம்! AgroTech விவசாயி குரல் உதவி மையத்திற்கு வரவேற்கிறோம் ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"கால் கிரெடிட்: Rs {balance_rs:.0f} ({mins} நிமிடங்கள்).\n"
-            f"1: வானிலை | 2: பயிர் & சந்தை விலை | 3: பூச்சி & நோய் கட்டுப்பாடு | 4: உரம் & திட்டங்கள் | 0: நேரடியாக பேச"
+            f"வணக்கம்! கிசான் வாய்ஸ் இலவச வேளாண் AI உதவி மையத்திற்கு வரவேற்கிறோம் ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"விவசாயிகளுக்கு கட்டணம் இல்லை. வானிலை, பயிர், நோய் குறித்து தமிழில் நேரடியாகப் பேசுங்கள் (அல்லது 1-4 அழுத்தவும்)."
         )
-        spk = f"வணக்கம். AgroTech விவசாயி குரல் உதவி மையம் {dist}. வானிலைக்கு 1 அழுத்தவும் அல்லது தமிழில் பேசவும்."
+        spk = f"வணக்கம். கிசான் வாய்ஸ் இலவச வேளாண் உதவி மையம் {dist}. உங்கள் விவசாயக் கேள்வியை தமிழில் நேரடியாகப் பேசுங்கள்."
     elif lang == "te":
         disp = (
-            f"నమస్కారం! AgroTech రైతు వాయిస్ హెల్ప్‌లైన్‌కు స్వాగతం ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"కాల్ క్రెడిట్: Rs {balance_rs:.0f} ({mins} నిమిషాలు).\n"
-            f"1: వాతావరణం | 2: పంట & మార్కెట్ ధర | 3: తెగుళ్లు & పురుగుమందులు | 4: ఎరువులు & పథకాలు | 0: నేరుగా మాట్లాడండి"
+            f"నమస్కారం! కిసాన్ వాయిస్ ఉచిత వ్యవసాయ AI హెల్ప్‌లైన్‌కు స్వాగతం ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"రైతులకు ఎలాంటి రుసుము లేదు. వాతావరణం, పంటలు, తెగుళ్ల గురించి తెలుగులో నేరుగా మాట్లాడండి (లేదా 1-4 నొక్కండి)."
         )
-        spk = f"నమస్కారం. AgroTech రైతు వాయిస్ హెల్ప్‌లైన్ {dist}. వాతావరణానికి 1 నొక్కండి లేదా తెలుగులో మాట్లాడండి."
+        spk = f"నమస్కారం. కిసాన్ వాయిస్ ఉచిత హెల్ప్‌లైన్ {dist}. మీ వ్యవసాయ ప్రశ్నను తెలుగులో నేరుగా అడగండి."
     elif lang == "mr":
         disp = (
-            f"नमस्कार! AgroTech शेतकरी व्हॉइस हेल्पलाइनमध्ये स्वागत आहे ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"कॉल क्रेडिट्स: Rs {balance_rs:.0f} ({mins} मिनिटे).\n"
-            f"1: हवामान अंदाज | 2: पीक व बाजार भाव | 3: कीड व रोग नियंत्रण | 4: खते व सरकारी योजना | 0: थेट बोला"
+            f"नमस्कार! किसान व्हॉइस मोफत कृषी AI हेल्पलाइनमध्ये स्वागत आहे ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"शेतकऱ्यांसाठी पूर्णपणे मोफत. हवामान, पीक किंवा रोगाविषयी मराठीत थेट बोला (किंवा 1-4 दाबा)."
         )
-        spk = f"नमस्कार. AgroTech शेतकरी व्हॉइस हेल्पलाइन {dist}. हवामानासाठी 1 दाबा किंवा मराठीत बोला."
+        spk = f"नमस्कार. किसान व्हॉइस मोफत हेल्पलाइन {dist}. शेतीबद्दल तुमचा प्रश्न मराठीत थेट बोला."
     elif lang == "ml":
         disp = (
-            f"നമസ്കാരം! AgroTech കർഷക വോയ്‌സ് ഹെൽപ്പ്‌ലൈനിലേക്ക് സ്വാഗതം ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"ക്രെഡിറ്റ് ബാലൻസ്: Rs {balance_rs:.0f} ({mins} മിനിറ്റ്). 1: കാലാവസ്ഥ | 2: വിള & വില | 3: രോഗ നിയന്ത്രണം | 0: സംസാരിക്കുക"
+            f"നമസ്കാരം! കിസാൻ വോയ്‌സ് സൗജന്യ കാർഷിക AI ഹെൽപ്പ്‌ലൈനിലേക്ക് സ്വാഗതം ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"കർഷകർക്ക് സൗജന്യം. മലയാളത്തിൽ നേരിട്ട് സംസാരിക്കുക (അല്ലെങ്കിൽ 1-4 അമർത്തുക)."
         )
-        spk = f"നമസ്കാരം. AgroTech ഹെൽപ്പ്‌ലൈൻ {dist}. കാലാവസ്ഥയ്ക്കായി 1 അമർത്തുക അല്ലെങ്കിൽ മലയാളത്തിൽ സംസാരിക്കുക."
+        spk = f"നമസ്കാരം. കിസാൻ വോയ്‌സ് സൗജന്യ ഹെൽപ്പ്‌ലൈൻ {dist}. നിങ്ങളുടെ കൃഷി ചോദ്യം മലയാളത്തിൽ ചോദിക്കൂ."
     elif lang == "pa":
         disp = (
-            f"ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! AgroTech ਕਿਸਾਨ ਵੌਇਸ ਹੈਲਪਲਾਈਨ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"ਕ੍ਰੈਡਿਟ: Rs {balance_rs:.0f} ({mins} ਮਿੰਟ). 1: ਮੌਸਮ | 2: ਫ਼ਸਲ ਅਤੇ ਮੰਡੀ ਰੇਟ | 3: ਕੀਟ ਕੰਟਰੋਲ | 0: ਸਿੱਧੀ ਗੱਲਬਾਤ"
+            f"ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਕਿਸਾਨ ਵੌਇਸ ਮੁਫ਼ਤ ਖੇਤੀਬਾੜੀ AI ਹੈਲਪਲਾਈਨ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"ਕਿਸਾਨਾਂ ਲਈ ਬਿਲਕੁਲ ਮੁਫ਼ਤ। ਪੰਜਾਬੀ ਵਿੱਚ ਸਿੱਧਾ ਸਵਾਲ ਪੁੱਛੋ (ਜਾਂ 1-4 ਦਬਾਓ)।"
         )
-        spk = f"ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ। AgroTech ਕਿਸਾਨ ਹੈਲਪਲਾਈਨ {dist}. ਮੌਸਮ ਲਈ 1 ਦਬਾਓ ਜਾਂ ਪੰਜਾਬੀ ਵਿੱਚ ਬੋਲੋ।"
+        spk = f"ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ। ਕਿਸਾਨ ਵੌਇਸ ਮੁਫ਼ਤ ਹੈਲਪਲਾਈਨ {dist}. ਆਪਣਾ ਖੇਤੀਬਾੜੀ ਸਵਾਲ ਪੰਜਾਬੀ ਵਿੱਚ ਪੁੱਛੋ।"
     else:
         disp = (
-            f"Namaskara! Welcome to AgroTech Kisan Voice Helpline ({dist}, {st}) [Ref: {booking_ref}].\n"
-            f"Active Credit Balance: Rs {balance_rs:.0f} ({mins} Minutes @ Rs 1/min).\n"
-            f"Press a keypad option or speak naturally in your regional language:\n"
-            f"Press 1: Weather & Irrigation Forecast\n"
-            f"Press 2: Crop Recommendation & APMC Mandi Rates\n"
-            f"Press 3: Crop Disease, Pest & CIBRC Pesticide Control\n"
-            f"Press 4: Soil Fertilizer & Government Schemes\n"
-            f"Press 9: Check / Recharge Call Credits | Press 0: Talk Freely | Press #: Confirm & End Call"
+            f"Namaskara! Welcome to Kisan Voice - Free Agricultural AI Helpline ({dist}, {st}) [Ref: {booking_ref}].\n"
+            f"No charges for farmers. Speak naturally about crops, weather, diseases, soil, schemes, or press optional keys 1-4."
         )
         spk = (
-            f"Welcome to AgroTech Kisan Voice Helpline for {dist}, {st}. "
-            f"Press 1 for weather forecast, 2 for crop recommendation, 3 for disease and pest remedies, "
-            f"or simply speak your agricultural question in any language."
+            f"Namaskara! Welcome to Kisan Voice, your free agriculture helpline for {dist}, {st}. "
+            f"How can I help you with your farming today?"
         )
     return disp, spk
 
@@ -386,6 +366,7 @@ def _regional_state_response(
     region: Dict[str, Any],
     lang: str,
     intent_hint: Optional[str] = None,
+    conversation_history: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
     Generate grounded agricultural response in the farmer's detected language.
@@ -399,7 +380,7 @@ def _regional_state_response(
     # If state is Karnataka, pass directly to RaithannaEngine with exact district & mapped language
     engine_lang = "kn" if lang in ("kn", "kanglish") else ("hi" if lang in ("hi", "mr", "ur", "pa") else "en")
     if state == "Karnataka":
-        res = _engine.respond(query, district=dist, lang_override=engine_lang)
+        res = _engine.respond(query, district=dist, lang_override=engine_lang, conversation_history=conversation_history)
         reply = res["reply"]
         # Ensure clean zero-emoji text in IVR transcript
         reply_clean = re.sub(r"[\U00010000-\U0010ffff\u2600-\u27BF]", "", reply).strip()
@@ -492,6 +473,118 @@ def _regional_state_response(
     }
 
 
+def _detect_language_switch(text: str) -> Optional[str]:
+    """Detect explicit request to switch call language mid-conversation."""
+    low = (text or "").lower()
+    switch_phrases = (
+        ("kn", ("speak in kannada", "kannada please", "talk in kannada", "switch to kannada", "ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ", "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ")),
+        ("hi", ("speak in hindi", "hindi please", "talk in hindi", "switch to hindi", "हिंदी में बात", "हिंदी में बोलो", "हिन्दी में बताइए")),
+        ("en", ("speak in english", "english please", "talk in english", "switch to english")),
+        ("ta", ("speak in tamil", "tamil please", "தமிழில் பேசு")),
+        ("te", ("speak in telugu", "telugu please", "తెలుగులో మాట్లాడండి")),
+        ("mr", ("speak in marathi", "marathi please", "मराठीत बोला")),
+        ("ml", ("speak in malayalam", "malayalam please")),
+        ("pa", ("speak in punjabi", "punjabi please")),
+        ("ur", ("speak in urdu", "urdu please", "kashmiri please")),
+    )
+    for code, cues in switch_phrases:
+        if any(c in low or c in text for c in cues):
+            return code
+    return None
+
+
+def _is_goodbye(text: str) -> bool:
+    low = (text or "").lower().strip()
+    return any(
+        w in low or w in text
+        for w in ("goodbye", "bye", "end call", "hang up", "disconnect", "thank you bye", "ಧನ್ಯವಾದ", "ಕರೆ ಮುಗಿಸಿ", "धन्यवाद", "अलविदा", "खुदा हाफिज")
+    )
+
+
+def _is_repeat_request(text: str) -> bool:
+    low = (text or "").lower().strip()
+    return any(
+        w in low or w in text
+        for w in ("repeat", "say again", "pardon", "didn't hear", "ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ", "ಪುನಃ ಹೇಳಿ", "फिर से बोलो", "दोबारा बताओ")
+    )
+
+
+def _vague_symptom_followup(text: str, lang: str) -> Optional[str]:
+    """Ask natural diagnostic follow-up when farmer mentions a broad symptom without specifics."""
+    low = (text or "").lower()
+    has_broad_symptom = any(
+        w in low or w in text
+        for w in ("yellow leaves", "yellowing", "ಹಳದಿ ಎಲೆ", "ರೋಗ ಬಂದಿದೆ", "ರೋಗ ಕಾಣಿಸಿದೆ", "पीली पत्ती", "पत्ते पीले", "disease in my")
+    )
+    has_specific = any(
+        w in low
+        for w in ("early blight", "late blight", "rust", "mildew", "curl", "wilt", "borer", "armyworm", "blight", "spot", "mosaic", "ಮಚ್ಚೆ")
+    )
+    if not has_broad_symptom or has_specific:
+        return None
+    if lang == "kn":
+        return (
+            "ನಾನು ನಿಮಗೆ ಖಂಡಿತ ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ದಯವಿಟ್ಟು ತಿಳಿಸಿ: ಗಿಡದ ಕೆಳಗಿನ ಹಳೆಯ ಎಲೆಗಳು ಹಳದಿಯಾಗುತ್ತಿವೆಯೇ, "
+            "ಅಥವಾ ಎಲೆಗಳ ಮೇಲೆ ಕಂದು ಚುಕ್ಕೆಗಳು, ಸುರುಳಿ ಅಥವಾ ಹುಳುಗಳಿವೆಯೇ? ನಿಖರ ಪರೀಕ್ಷೆಗಾಗಿ AgroTech ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಎಲೆಯ ಫೋಟೋ ಸಹ ಅಪ್ಲೋಡ್ ಮಾಡಬಹುದು."
+        )
+    if lang in ("hi", "ur"):
+        return (
+            "मैं आपकी मदद कर सकता हूँ। कृपया बताएं: क्या पौधे की निचली पत्तियां पीली पड़ रही हैं, "
+            "या पत्तियों पर काले धब्बे, मुरझाना या कीड़े दिख रहे हैं? सटीक जांच के लिए आप AgroTech वेबसाइट पर पत्ते की फोटो भी भेज सकते हैं।"
+        )
+    return (
+        "I can help you with that. Are the lower leaves turning yellow first, or do you also notice dark spots, "
+        "leaf curling, or insects? You can share those details now, or upload a leaf photo on AgroTech for AI vision verification."
+    )
+
+
+def execute_agriculture_tool(tool_name: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """
+    Structured tool/function-calling bridge for Exotel AI Voice Agents & real-time phone calls.
+    Never fabricates weather, crop yields, or pesticide doses.
+    """
+    args = params or {}
+    t = (tool_name or "ask_raithanna").strip().lower()
+    state_name = args.get("state") or "Karnataka"
+    district = args.get("district") or "Davanagere"
+    lang = args.get("lang") or "kn"
+    query = args.get("query") or args.get("question") or ""
+    region = resolve_region(state_name, district, preferred_lang=lang)
+
+    if t in ("get_weather", "get_weather_forecast", "weather"):
+        out = _regional_state_response("weather forecast", region, region["active_lang"], intent_hint="weather")
+    elif t in ("recommend_crops", "crop_recommendation"):
+        crop_q = f"recommend crops for {region['district']} {args.get('season', 'Kharif')}"
+        out = _regional_state_response(crop_q, region, region["active_lang"], intent_hint="crop_recommendation")
+    elif t in ("disease_pest_advice", "pesticide_safety"):
+        crop = args.get("crop", "")
+        cond = args.get("condition") or query or "leaf spot"
+        q = f"{crop} {cond} treatment and safe CIBRC pesticide".strip()
+        out = _regional_state_response(q, region, region["active_lang"], intent_hint="disease")
+    elif t in ("fertilizer_schedule", "soil_advice"):
+        crop = args.get("crop", "maize")
+        q = f"fertilizer and NPK schedule for {crop} in {region['district']}".strip()
+        out = _regional_state_response(q, region, region["active_lang"], intent_hint="fertilizer")
+    elif t in ("govt_schemes", "mandi_rates"):
+        q = query or ("PM KISAN and Raitha Siri schemes" if t == "govt_schemes" else "APMC mandi market rates")
+        out = _regional_state_response(q, region, region["active_lang"], intent_hint=t)
+    else:
+        out = _regional_state_response(query or "farming advisory", region, region["active_lang"])
+
+    return {
+        "ok": True,
+        "tool": t,
+        "state": region["state"],
+        "district": region["district"],
+        "language": region["active_lang"],
+        "speech_locale": region["speech_locale"],
+        "answer": out["reply"],
+        "speech_text": out["speakable_reply"],
+        "intent": out["intent"],
+        "sources": out["sources"],
+    }
+
+
 def process_ivr_turn(
     state_name: Optional[str],
     district: Optional[str],
@@ -500,49 +593,55 @@ def process_ivr_turn(
     balance_rs: float,
     digit: Optional[str] = None,
     transcript: Optional[str] = None,
+    conversation_history: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
-    Execute one IVR call turn (DTMF digit OR spoken/typed farmer query).
-    Automatically detects spoken language on free text/speech and responds in the SAME language.
+    Execute one telephony / IVR conversational turn (natural speech OR optional DTMF digit).
+    Maintains call context, handles barge-in/repeat/silence/language switching, and never charges farmers.
     """
     region = resolve_region(state_name, district, preferred_lang=active_lang)
+    clean_digit = (digit or "").strip()
+    clean_text = (transcript or "").strip()
 
-    # Reject if wallet exhausted
-    if balance_rs <= 0.0:
-        msg = (
-            f"Call credits exhausted (Balance: Rs 0.00). Please recharge Rs 100 for 100 minutes to continue "
-            f"or switch to free offline text mode. [Ref: {booking_ref}]"
-        )
+    # Handle explicit mid-call language switching
+    switched_lang = _detect_language_switch(clean_text) if clean_text else None
+    detected_lang = switched_lang or region["active_lang"]
+    if clean_text and not switched_lang:
+        detected_lang = detect_spoken_language(clean_text, fallback_lang=region["active_lang"], state_name=region["state"])
+    region = resolve_region(region["state"], region["district"], preferred_lang=detected_lang)
+
+    if switched_lang:
+        confirm_map = {
+            "kn": f"ಖಂಡಿತ! ಇನ್ನು ಮುಂದೆ ನಾವು ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡೋಣ ({region['district']}). ನಿಮಗೆ ಯಾವ ಕೃಷಿ ಮಾಹಿತಿ ಬೇಕಾಗಿದೆ?",
+            "hi": f"बिल्कुल! अब हम हिंदी में बात करेंगे ({region['district']})। कृपया अपना कृषि सवाल पूछें।",
+            "en": f"Sure! Continuing in English for {region['district']}, {region['state']}. How can I help your farm today?",
+            "ta": f"நிச்சயமாக! இனி தமிழில் பேசலாம் ({region['district']}). உங்கள் விவசாயக் கேள்வியைக் கேளுங்கள்.",
+            "te": f"తప్పకుండా! ఇకపై తెలుగులో మాట్లాడుదాం ({region['district']}). మీ వ్యవసాయ ప్రశ్న అడగండి.",
+            "mr": f"नक्कीच! आता आपण मराठीत बोलूया ({region['district']}). तुमचा प्रश्न विचारा.",
+            "ur": f"Bilkul! Ab hum Urdu / Kashmiri mein baat karenge ({region['district']}). Farmayein kya madad chahiye?",
+        }
+        rep = confirm_map.get(detected_lang, confirm_map["en"])
         return {
-            "reply": msg,
-            "speakable_reply": msg,
-            "detected_lang": region["active_lang"],
+            "reply": rep,
+            "speakable_reply": format_for_speech(rep, detected_lang),
+            "detected_lang": detected_lang,
             "speech_locale": region["speech_locale"],
-            "ivr_stage": "INSUFFICIENT_CREDITS",
-            "should_end": True,
-            "intent": "billing_exhausted",
+            "ivr_stage": "LANGUAGE_SWITCHED",
+            "should_end": False,
+            "intent": "language_switch",
             "sources": [],
             "region": region,
         }
 
-    clean_digit = (digit or "").strip()
-    clean_text = (transcript or "").strip()
-
-    # Auto-detect spoken language whenever farmer speaks/types text!
-    detected_lang = region["active_lang"]
-    if clean_text:
-        detected_lang = detect_spoken_language(clean_text, fallback_lang=region["active_lang"], state_name=region["state"])
-        region = resolve_region(region["state"], region["district"], preferred_lang=detected_lang)
-
-    # Handle Cylinder-Booking style DTMF Keypad Digits
+    # Optional DTMF Keypad support (never mandatory!)
     if clean_digit:
         if clean_digit == "#":
             if detected_lang == "kn":
-                reply = f"ಧನ್ಯವಾದಗಳು! ನಿಮ್ಮ AgroTech ರೈತಣ್ಣ ಸಲಹಾ ಟಿಕೆಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ (Ref: {booking_ref}). ಕರೆ ಮುಕ್ತಾಯವಾಗಿದೆ."
+                reply = f"ಧನ್ಯವಾದಗಳು! ರೈತಣ್ಣ ಕೃಷಿ ಸಹಾಯವಾಣಿಗೆ ಕರೆ ಮಾಡಿದ್ದಕ್ಕಾಗಿ ವಂದನೆಗಳು (Ref: {booking_ref}). ಕರೆ ಮುಕ್ತಾಯವಾಗಿದೆ."
             elif detected_lang in ("hi", "ur"):
-                reply = f"धन्यवाद! आपका AgroTech किसान सलाह टिकट कन्फर्म हो गया है (Ref: {booking_ref})। कॉल समाप्त।"
+                reply = f"धन्यवाद! किसान वॉइस मुफ़्त हेल्पलाइन पर कॉल करने के लिए शुक्रिया (Ref: {booking_ref})। कॉल समाप्त।"
             else:
-                reply = f"Thank you! Your AgroTech Kisan Advisory Ticket is confirmed (Reference: {booking_ref}). Ending call."
+                reply = f"Thank you for calling Kisan Voice Free Agriculture Helpline (Ref: {booking_ref}). Goodbye!"
             return {
                 "reply": reply,
                 "speakable_reply": format_for_speech(reply, detected_lang),
@@ -570,20 +669,18 @@ def process_ivr_turn(
             }
 
         if clean_digit == "9":
-            mins = int(math.floor(balance_rs))
             reply = (
-                f"Call Credit Balance for {region['district']}, {region['state']}: "
-                f"Rs {balance_rs:.2f} ({mins} minutes remaining at Rs 1.00/min). "
-                f"Available packs: Rs 100 = 100 Minutes, Rs 250 = 300 Minutes."
+                f"Kisan Voice is a FREE Agricultural AI Helpline for {region['district']}, {region['state']}. "
+                f"Farmers are NEVER charged for calls or agricultural guidance."
             )
             return {
                 "reply": reply,
                 "speakable_reply": reply,
                 "detected_lang": detected_lang,
                 "speech_locale": region["speech_locale"],
-                "ivr_stage": "WALLET_INFO",
+                "ivr_stage": "HELPLINE_INFO",
                 "should_end": False,
-                "intent": "wallet_check",
+                "intent": "helpline_info",
                 "sources": [],
                 "region": region,
             }
@@ -607,7 +704,6 @@ def process_ivr_turn(
                 "region": region,
             }
 
-        # Map DTMF 1..4 to concrete queries in farmer's language
         dtmf_queries = {
             "1": ("weather forecast", "weather"),
             "2": ("crop recommendation and mandi market rates", "crop_recommendation"),
@@ -615,9 +711,9 @@ def process_ivr_turn(
             "4": ("soil fertilizer schedule and government schemes", "schemes"),
         }
         mapped_q, hint = dtmf_queries.get(clean_digit, (f"Option {clean_digit} farming guidance", "general_chat"))
-        ai_out = _regional_state_response(mapped_q, region, detected_lang, intent_hint=hint)
+        ai_out = _regional_state_response(mapped_q, region, detected_lang, intent_hint=hint, conversation_history=conversation_history)
         return {
-            "reply": f"[DTMF {clean_digit} · {DTMF_MENU_LABELS.get(clean_digit, 'Menu')}]\n{ai_out['reply']}",
+            "reply": f"[Option {clean_digit} · {DTMF_MENU_LABELS.get(clean_digit, 'Advisory')}]\n{ai_out['reply']}",
             "speakable_reply": ai_out["speakable_reply"],
             "detected_lang": detected_lang,
             "speech_locale": region["speech_locale"],
@@ -628,22 +724,80 @@ def process_ivr_turn(
             "region": region,
         }
 
-    # Free Spoken / Typed Query -> Vice-versa same language answer!
-    if not clean_text:
-        disp, spk = get_welcome_prompt(region, balance_rs, booking_ref)
+    # Handle silence / unclear audio gently
+    if not clean_text or len(clean_text) <= 2 or clean_text.lower() in ("...", "umm", "uh"):
+        if detected_lang == "kn":
+            rep = "ಕ್ಷಮಿಸಿ, ನಿಮ್ಮ ಮಾತು ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಬೆಳೆ ಅಥವಾ ಕೃಷಿ ಪ್ರಶ್ನೆಯನ್ನು ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ."
+        elif detected_lang in ("hi", "ur"):
+            rep = "माफ कीजिए, आपकी आवाज़ साफ नहीं सुनाई दी। कृपया अपना खेती से जुड़ा सवाल दोबारा बोलें।"
+        else:
+            rep = "Sorry, I didn't catch that clearly. Could you please repeat your farming question?"
         return {
-            "reply": disp,
-            "speakable_reply": spk,
+            "reply": rep,
+            "speakable_reply": format_for_speech(rep, detected_lang),
             "detected_lang": detected_lang,
             "speech_locale": region["speech_locale"],
-            "ivr_stage": "MAIN_MENU",
+            "ivr_stage": "CLARIFICATION",
             "should_end": False,
-            "intent": "welcome",
+            "intent": "unclear_speech",
             "sources": [],
             "region": region,
         }
 
-    ai_out = _regional_state_response(clean_text, region, detected_lang)
+    # Handle repeat request from conversation history
+    if _is_repeat_request(clean_text) and conversation_history:
+        for msg in reversed(conversation_history):
+            if msg.get("sender") in ("ivr", "bot") and msg.get("text"):
+                rep = msg["text"]
+                return {
+                    "reply": rep,
+                    "speakable_reply": format_for_speech(rep, detected_lang),
+                    "detected_lang": detected_lang,
+                    "speech_locale": region["speech_locale"],
+                    "ivr_stage": "REPEATED",
+                    "should_end": False,
+                    "intent": "repeat",
+                    "sources": [],
+                    "region": region,
+                }
+
+    # Handle natural goodbye
+    if _is_goodbye(clean_text):
+        if detected_lang == "kn":
+            rep = f"ಧನ್ಯವಾದಗಳು! ನಿಮಗೆ ಉತ್ತಮ ಬೆಳೆ ಹಾಗೂ ಶುಭ ದಿನವಾಗಲಿ (Ref: {booking_ref}). ಕರೆ ಮುಕ್ತಾಯವಾಗಿದೆ."
+        elif detected_lang in ("hi", "ur"):
+            rep = f"धन्यवाद! आपकी अच्छी फसल के लिए शुभकामनाएं (Ref: {booking_ref})। कॉल समाप्त।"
+        else:
+            rep = f"Thank you for calling Kisan Voice Free Helpline! Wishing you a healthy harvest (Ref: {booking_ref}). Goodbye."
+        return {
+            "reply": rep,
+            "speakable_reply": format_for_speech(rep, detected_lang),
+            "detected_lang": detected_lang,
+            "speech_locale": region["speech_locale"],
+            "ivr_stage": "ENDED",
+            "should_end": True,
+            "intent": "goodbye",
+            "sources": [],
+            "region": region,
+        }
+
+    # Natural diagnostic follow-up when farmer asks a broad symptom question
+    followup = _vague_symptom_followup(clean_text, detected_lang)
+    if followup:
+        return {
+            "reply": followup,
+            "speakable_reply": format_for_speech(followup, detected_lang),
+            "detected_lang": detected_lang,
+            "speech_locale": region["speech_locale"],
+            "ivr_stage": "FOLLOWUP_CLARIFICATION",
+            "should_end": False,
+            "intent": "symptom_followup",
+            "sources": ["Raitanna Diagnostic Triage"],
+            "region": region,
+        }
+
+    # Full AI Agent Answer using real Weather, Crop ML, CIBRC Pesticides & ICAR RAG
+    ai_out = _regional_state_response(clean_text, region, detected_lang, conversation_history=conversation_history)
     return {
         "reply": ai_out["reply"],
         "speakable_reply": ai_out["speakable_reply"],
