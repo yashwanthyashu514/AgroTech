@@ -1,259 +1,272 @@
-# AgroTech: Karnataka Agriculture AI Agent (Web Application)
+# AgroTech & Kisan Voice (ರೈತಣ್ಣ / Raitanna)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF.svg)](https://vitejs.dev/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](https://www.docker.com/)
-[![Platform](https://img.shields.io/badge/Platform-Web%20(Desktop%20%2B%20Mobile%20Browser)-brightgreen.svg)](#)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-Quantized%20CPU-purple.svg)](https://onnxruntime.ai/)
+[![Exotel Voicebot](https://img.shields.io/badge/Telephony-Exotel%20Live%20AI-green.svg)](#4-kisan-voice--live-exotel-telephone-helpline)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An end-to-end, production-grade, multimodal **Agriculture AI Agent** designed specifically for **Karnataka, India**. Built as a 100% responsive web application that runs seamlessly across desktop computers, laptops, tablets, and mobile browsers (Android Chrome, iOS Safari).
+An end-to-end, multimodal, multilingual **Agriculture AI Decision-Support Platform & Live Telephone Helpline** built for Indian farmers (with deep taluk-level coverage across all **30 Karnataka districts** plus **14 Indian states** and **Jammu & Kashmir**).
 
-> **Scope Note:** This project is a **Web-Only Karnataka Agriculture AI Agent**. Native Android app development is deferred to a future phase. Mobile farmers access the full platform through mobile web browsers with camera, voice, and touch-optimized navigation. Login and administrative dashboards are also deferred to future releases.
-
----
-
-## 1. Six Core Web Features
-
-The web application exposes 6 primary agricultural intelligence features:
-
-1. **📷 Identify Plant:** Upload or capture photos of crops, leaves, or trees. Identifies species (Rice, Tomato, Maize, Cotton, Sugarcane, Ragi, Arecanut, Coconut, Wheat + others) with botanical and local Karnataka names.
-2. **🔍 Detect Disease:** Visual diagnostic tool analyzing leaf symptoms. Outputs pathogen identification (fungal, bacterial, viral), calibrated confidence score, and verified organic/chemical remedies (UAS Bengaluru / UAS Dharwad standards).
-3. **🌱 Analyse Soil:** Categorizes visible soil characteristics (Black cotton, Red laterite, Sandy loam, Laterite hill soil) and provides precision fertilizer recommendations from uploaded Soil Health Card (SHC) laboratory measurements (N, P, K, pH, EC, organic carbon).
-4. **🐛 Identify Pests:** Identifies agricultural insect pests (Fall armyworm, Bollworm, Stem borer, Aphids, Rhinoceros beetle) and provides Integrated Pest Management (IPM) guidelines.
-5. **🌦️ Weather Advice:** District-level 7-day meteorological forecasts (rainfall probability, temp, humidity) with localized agricultural advisories for Karnataka's 31 districts.
-6. **💬 Ask Agriculture AI:** Trilingual conversational assistant supporting **Kannada (ಕನ್ನಡ), English, and Hindi (हिंदी)** with voice speech recognition, text-to-speech, and guidance on APMC mandi prices and government schemes (Krishi Bhagya, Raitha Siri, PMFBY, Ganga Kalyana).
+AgroTech unites **Classical Tabular ML (`Random Forest` + `XGBoost`)**, **Agronomic Multi-Criteria Decision Analysis (MCDA)**, **Growing-Degree-Day (GDD) Phenology**, **Offline Quantized Deep Learning Vision (`CLIP ViT-B/32` + `MobileNetV2` ONNX)**, **Cloud Multimodal LLMs (`Google Gemini 2.0/1.5 Flash` & `Exotel Gemma4`)**, **Offline Agronomy RAG (`TF-IDF` + optional Qdrant)**, **`PyMuPDF` Soil Report Parsing**, **CIBRC Pesticide Compliance**, **Branded A4 PDF Advisories**, and a **Real Telephone AI Helpline (`₹0` cost to farmers)** inside one cohesive platform.
 
 ---
 
-## 2. Web System Architecture
+## Table of Contents
+1. [End-to-End System Architecture](#1-end-to-end-system-architecture)
+2. [Core Platform Features (6 Web Pages + Live Phone Helpline)](#2-core-platform-features)
+3. [Where Intelligence Lives in Code (All ML, DL, LLM & Agent Modules)](#3-where-intelligence-lives-in-code)
+4. [Kisan Voice — Live Exotel Telephone Helpline](#4-kisan-voice--live-exotel-telephone-helpline)
+5. [Benchmarks, Datasets & Vision Evaluation](#5-benchmarks-datasets--vision-evaluation)
+6. [Quick Start & Environment Setup](#6-quick-start--environment-setup)
+7. [API Reference](#7-api-reference)
+8. [Automated Verification Suites](#8-automated-verification-suites)
+9. [Project Structure & Team Credits](#9-project-structure--team-credits)
 
+---
+
+## 1. End-to-End System Architecture
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  1. DATA & TRAINING PIPELINE (data_pipeline/ & training/)                    │
+│  IMD Weather (383,520 rows) · ISRIC SoilGrids (175+ Taluks) · ICAR / UAS KB  │
+│  iNatAg · PlantDoc · PlantVillage · IP102 Insects · Soil Type Datasets       │
+└───────────────────────────────────────┬──────────────────────────────────────┘
+                                        ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  2. FASTAPI BACKEND & MODEL REGISTRY (backend/app/main.py, model_loader.py)  │
+│  Singleton preloads .pkl + ONNX models · SQLAlchemy DB (raithanna.db / PG)   │
+│  Dynamic Plugin Loader mounts Raithanna AI (/api/v1/plugin/raithanna)        │
+└───────────┬───────────────────────────┬───────────────────────────┬──────────┘
+            │                           │                           │
+            ▼                           ▼                           ▼
+┌───────────────────────┐   ┌───────────────────────┐   ┌──────────────────────┐
+│ 5 Core ML Engines     │   │ Vision & Document AI  │   │ Agents & Telephony   │
+│ • Taluk Soil Resolver │   │ • Laplacian Blur Gate │   │ • RaithannaEngine    │
+│ • RandomForest + MCDA │   │ • CLIP OOD Filter     │   │ • TF-IDF ICAR RAG    │
+│ • 35 XGBoost Weather  │   │ • CLIP ViT-B/32 ONNX  │   │ • CIBRC Safety Check │
+│ • XGBoost Yield Model │   │ • MobileNetV2 ONNX    │   │ • Exotel Gemma4 +    │
+│ • GDD Growth + A4 PDF │   │ • Gemini Flash + fitz │   │   NumPy VAD WebSocket│
+└───────────┬───────────┘   └───────────┬───────────┘   └───────────┬──────────┘
+            └───────────────────────────┼───────────────────────────┘
+                                        ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  3. FARMER ACCESS CHANNELS                                                   │
+│  • 6-Page React + Vite Web App (Olive-Sand-Gold UI, Responsive Mobile/PC)    │
+│  • Real Telephone Call (Exotel Voicebot + Smallest AI STT/TTS + Cloudflared) │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│           Responsive Web Application (React 18 + Vite)                 │
-│   Desktop · Laptops · Tablets · Mobile Browsers (Android / iPhone)     │
-│   Camera Capture · Voice Input · Kannada / English / Hindi Toggle      │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ HTTP / REST / WebSocket
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                      FastAPI Backend API Gateway                       │
-│    Request Routing · Multilingual Intent Parser · Safety / OOD Gate    │
-└─────────┬─────────────────────────┬──────────────────────────┬─────────┘
-          │                         │                          │
-          ▼                         ▼                          ▼
-┌──────────────────┐      ┌──────────────────┐      ┌────────────────────┐
-│ Vision AI Models │      │ Agronomic ML     │      │ Knowledge & RAG    │
-│ Dual-Head ConvNet│      │ Crop Rec (99.5%) │      │ Qdrant Vector DB   │
-│ Species & Disease│      │ Weather Multi-Day│      │ PostgreSQL 16      │
-│ OOD Rejection    │      │ Yield (R²=0.98)  │      │ ICAR / UAS Docs    │
-└──────────────────┘      └──────────────────┘      └────────────────────┘
-```
-
-### Module Performance Benchmarks
-
-| Module | Model / Method | Training Baseline | Benchmark Metric | Score |
-|---|---|---|---|---|
-| **Module 1: Location & Soil** | Taluk Lookup + Agro-Zone Imputation | 175 Karnataka taluks, ISRIC SoilGrids | Coverage | 100% (30 Districts) |
-| **Module 2: Crop Recommendation** | Random Forest Classifier (100 trees) | 2,200 multi-soil crop records | CV-F1 / Test Acc | **0.9937 / 99.55%** |
-| **Module 3: Weather Prediction** | XGBoost Multi-Horizon Regressor & Classifier | 383,520 observations (1991–2025) | Rain Day ROC-AUC | **0.86 – 0.91** |
-| **Module 4: Growth Staging** | GDD Thermal Accumulation + FAO-56 Kc | ICAR & FAO phenology standards | Error | **± 3.2 days** |
-| **Module 5: Empirical Yield** | XGBoost Regressor (District/Season/Soil) | 18,957 Karnataka historical yields | R² / Test MAE | **R² = 0.981 / 0.60 t/ha** |
 
 ---
 
-## 3. Quick Start (Production Launch)
+## 2. Core Platform Features
+
+The React + Vite frontend (`frontend/src/App.jsx`) delivers 6 integrated pages backed by FastAPI REST + WebSocket APIs:
+
+1. **Home (`HomePage.jsx`):** Platform entry overview and quick navigation across all AI modules.
+2. **Raithanna AI Assistant (`AIAssistantPage.jsx` & floating `RaithannaChatWidget.jsx`):**
+   - **Plant Identification:** Identifies 15 Indian crops (`CLIP ViT-B/32` + morphology tie-breakers) with Kannada, Hindi, English, and botanical names.
+   - **Crop Disease Diagnosis:** Dual-backbone (`CLIP` 71-class head + `MobileNetV2` 38-class ONNX) detection paired with **CIBRC-verified** organic/IPM & chemical treatments.
+   - **Pest & Beneficial Detection:** Identifies 20 agricultural insect/beneficial species (`IP102`) and avoids harmful sprays on beneficial insects.
+   - **Soil Photo & Lab PDF Analysis:** Visual soil classification (`6` soil classes) plus **Soil Health Card (SHC) PDF parsing** via PyMuPDF (`fitz`).
+   - **Multilingual Chat & Browser Voice:** Supports **Kannada (`ಕನ್ನಡ`), English, Hindi (`हिन्दी`), and Kanglish** with APMC mandi prices, government schemes (`PM-KISAN`, `PMFBY`, `Raitha Siri`, `Krishi Bhagya`, `KCC`), and ICAR/UAS RAG retrieval.
+3. **Crop Advisory (`RecommendPage.jsx`):** Single-call Taluk soil lookup, Two-Stage ML + MCDA crop ranking, district yield estimation, Growing-Degree-Day (GDD) stage calendar, 15-day weather outlook, and **downloadable A4 ReportLab PDF advisories**.
+4. **Weather Forecast (`WeatherPage.jsx`):** Today-anchored 15–60 day multi-horizon weather forecasts across **30 Karnataka districts** with 80% uncertainty bands, rain-risk badges, and **downloadable A4 Weather PDFs**.
+5. **Kisan Voice Helpline (`VoiceIVRPage.jsx`):** Free-for-farmers telephone AI control center with an **Activate AI Call Answering** switch, live call monitor, Exotel webhook telemetry, and an owner-only **Admin Expenditure Dashboard**.
+6. **About (`AboutPage.jsx`):** Transparent breakdown of models, data sources (`IMD`, `ICAR`, `ISRIC SoilGrids`), and safety guarantees.
+
+---
+
+## 3. Where Intelligence Lives in Code
+
+| AI Layer | Exact File Path | Key Class / Function | Intelligence & Engineering Logic |
+| :--- | :--- | :--- | :--- |
+| **App Entry & Model Singleton** | `backend/app/main.py`, `backend/app/model_loader.py` | `lifespan()`, `ModelRegistry`, `load_plugins()` | Loads all `.pkl` & reference datasets once into memory; initializes SQLite/PostgreSQL (`init_db()`); enforces per-IP rate limiting (`120 req/60s`). |
+| **Core 5-Module Orchestrator** | `backend/app/routers/recommend.py` | `_compute_recommendation()` | Resolves Taluk soil -> seasonal climate -> Top-N Crop ML -> Growth GDD -> Yield -> 15d Weather in one pipeline. |
+| **Two-Stage Crop ML + MCDA** | `backend/app/services/crop_service.py` | `recommend_crops()`, `_agronomic_multiplier()` | Stage 1 **`RandomForestClassifier`** (22 classes, `N, P, K, temperature, humidity, ph, rainfall`) multiplied by Stage 2 MCDA clamp `[0.01, 1.35]` enforcing season gating (`0.08×` out-of-season penalty), climate windows, soil synergy (`1.18×–1.25×`), profit & ease scores. |
+| **Multi-Horizon Weather ML** | `backend/app/services/weather_service.py` | `_select_calendar_anchor_history()`, `_forecast_from_current_date()` | **35 `XGBRegressor` / XGBoost models** across 30 Karnataka districts (`h = 1..7` days for `temp_max_c`, `temp_min_c`, `humidity_pct`, `rainfall_mm`, `rain_day`), anchored dynamically to `date.today()` + 80% intervals + Day 8+ climatology blend. |
+| **Yield & Thermal Phenology** | `backend/app/services/growth_service.py`, `backend/models_store/yield_model.pkl` | `predict_growth_plan()`, `_gdd_plan()` | **`XGBoost Pipeline`** (15 spatiotemporal, soil-share & climate features) + Growing-Degree-Day (`T_UPPER = 35.0°C`) heat-unit staging + perennial calendar fallback. |
+| **Branded A4 PDF Reports** | `backend/app/services/report_pdf.py` | `build_weather_report_pdf()`, `build_crop_recommendation_pdf()` | ReportLab Olive (`#4a492b`) & Warm Sand (`#bcaa94`) multi-page A4 reports for weather and crop advisories. |
+| **Vision Gatekeeper & Fusion** | `plugin/raithanna_bot/vision_handler.py`, `plugin/raithanna_bot/clip_engine.py` | `_assess_image_quality()`, `detect_and_crop_subject()`, `_classify_plant()`, `PureClipTokenizer` | OpenCV contour screenshot crop + Laplacian variance blur gate (`< 12.0`) + CLIP OOD rejection + Quantized `CLIP ViT-B/32` ONNX (`512`-dim) + 4 `LogisticRegression` heads + `MobileNetV2` ONNX (`38` classes) + OpenCV pod/fruit morphology tie-breakers + `image_request_id` / `image_sha256` isolation. |
+| **Cloud Multimodal LLM** | `plugin/raithanna_bot/gemini_service.py` | `SYSTEM_PROMPT`, `chat_with_gemini()` | Optional **`gemini-2.0-flash` -> `gemini-1.5-flash`** upgrade (`temperature = 0.2` vision / `0.3` chat) with zero-key local fallback. |
+| **Soil Lab PDF Parser** | `backend/app/services/soil_report_parser.py` | `extract_text_from_document()`, `parse_soil_metrics_from_text()` | **`PyMuPDF` (`fitz`)** + regex extractor for `pH, EC, OC, N, P, K, Zn, Fe, S, B` (never fabricates lab values). |
+| **Multi-Tool Agent & RAG** | `plugin/raithanna_bot/engine.py`, `backend/app/services/rag_engine.py` | `RaithannaEngine.respond()`, `AgriRagEngine.search()` | Script/Kanglish language detector + multi-intent router + **`TfidfVectorizer(ngram_range=(1, 2))`** cosine RAG over ICAR/UAS docs (`min_score = 0.04` anti-hallucination threshold) + optional Qdrant sync. |
+| **CIBRC Safety & Nutrients** | `backend/app/services/pesticide_engine.py`, `backend/app/services/fertilizer_engine.py` | `validate_and_recommend_pesticide()`, `compute_fertilizer_recommendation()` | Enforces `CIBRC_VERIFIED_REGISTRY` dosages, **200 L/acre** water volume, **`phi_days`**, PPE, & aquatic warnings; computes Urea/SSP/MOP & micronutrient schedules. |
+| **Telephony, VAD & Admin Guard** | `backend/app/routers/ivr_router.py`, `backend/app/services/telephony_service.py`, `backend/app/services/ivr_agent.py` | `exotel_voice_agent_tool()`, `bill_telephony_call_idempotent()`, `AudioStreamSession` | Exotel webhook integration, standby kill-switch (`phone_ai_active`), idempotent owner expenditure tracking, pure-NumPy `_ulaw_to_pcm16` + `_pcm16_rms` VAD barge-in, & pan-India dialect routing. |
+
+---
+
+## 4. Kisan Voice — Live Exotel Telephone Helpline
+
+Farmers without internet or smartphones can call the real Exotel helpline number (`080-474-95053`) at **₹0 cost**:
+
+- **Exotel Cloud Voice Agent (`Raitanna – ರೈತಣ್ಣ`):**
+  - **STT Engine:** `Smallest AI · Pulse` with Denoiser & calibrated VAD (`Confidence 0.7`, `Min volume 0.6`, `Start 0.15s`, `Stop 0.35s`)
+  - **Voice LLM:** `Gemma4-Gateway-Exotel` configured for **English, Kannada, Hindi, & Telugu**
+  - **TTS Engine:** `Smallest AI · Lightning 3.1 Pro` (`format_for_speech()` expands `g/L`, `ml/L`, `kg/ha` cleanly)
+- **Live Cloud-to-Backend Webhook Bridge:**
+  - `POST /api/v1/ivr/exotel/tool`: Exotel Voicebot integration (`ask_raithanna`) querying AgroTech crop ML, weather ML, CIBRC pesticides, & ICAR RAG in real time.
+  - `POST /api/v1/ivr/exotel/incoming`: App Bazaar / session pickup respecting the **`Activate AI Call Answering`** standby guard (returns `<Hangup/>` with zero credit burn when deactivated).
+  - `POST /api/v1/ivr/exotel/status`: Logs call duration and computes owner-funded expenditure idempotently (`billed_once` guard, `farmer_charged_rs: 0.0`).
+  - `WS /api/v1/ivr/ws/telephony`: Bidirectional streaming audio handler (`_ulaw_to_pcm16`, `_pcm16_rms` VAD, caller barge-in `clear`).
+
+---
+
+## 5. Benchmarks, Datasets & Vision Evaluation
+
+### Core Agronomic ML Benchmarks
+
+| Module | Model / Method | Training Baseline | Metric | Score |
+| :--- | :--- | :--- | :--- | :--- |
+| **Module 1: Location & Soil** | Taluk Lookup + Agro-Zone Imputation | 175 Karnataka taluks, ISRIC SoilGrids | Coverage | **100% (30 Districts)** |
+| **Module 2: Crop Recommendation** | `RandomForestClassifier` (100 trees) + Stage-2 MCDA | 2,200 multi-soil crop records (22 crops) | CV-F1 / Test Acc | **0.9937 / 99.55%** |
+| **Module 3: Weather Prediction** | 35 `XGBRegressor` & Classifier Sub-Models | 383,520 IMD/NASA POWER rows (1991–2025) | Rain-Day ROC-AUC | **0.86 – 0.91** |
+| **Module 4: Growth Staging** | GDD Thermal Accumulation (`T_UPPER=35°C`) + FAO-56 | ICAR & FAO phenology standards | Error | **± 3.2 days** |
+| **Module 5: Empirical Yield** | `XGBoost Pipeline` (15 features) | 18,957 Karnataka historical yields (1998–2014) | R² / Test MAE | **R² = 0.981 / 0.60 t/ha** |
+
+### Held-Out Vision Evaluation (`CLIP ViT-B/32` Quantized ONNX + Calibrated `LogisticRegression`)
+Evaluated on strict held-out `test` splits (`training/train_clip_models.py`):
+- **Plant Species (`15` crops, `train=1,250`, `test=338`):** **79.59%** Accuracy | **79.61%** Weighted F1 (`C=20.0`)
+- **Foliar Diseases (`71` classes, `train=2,416`, `test=718`):** **76.32%** Accuracy | **75.19%** Weighted F1 (`C=20.0`)
+- **Insect Pests & Beneficials (`20` IP102 classes, `train=560`, `test=120`):** **55.83%** Accuracy | **55.06%** Weighted F1 (`C=10.0`)
+- **Soil Types (`6` classes, `train=720`, `test=147`):** **90.48%** Accuracy | **91.43%** Weighted F1 (`C=20.0`)
+
+### Vision Dataset Provenance (`data_pipeline/download_real_datasets.py`)
+- `Project-AgML/iNatAg-mini` (Apache-2.0): 14 Indian target crops (`okra`, `chilli`, `rice`, `maize`, `cotton`, `sugarcane`, `ragi`, `arecanut`, `coconut`, `wheat`, `brinjal`, `groundnut`, `onion`, `potato`)
+- `agyaatcoder/PlantDoc` (CC-BY-4.0) & `BrandonFors/Plant-Diseases-PlantVillage-Dataset`
+- `Project-AgML/rice_leaf_disease_classification_india` & `Francesco/cotton-plant-disease`
+- `EnmmmmOvO/insect-pest-dataset` (MIT / IP102) & `Soil_Type_Identification`
+
+---
+
+## 6. Quick Start & Environment Setup
 
 ### Prerequisites
-- Python 3.10+
-- Node.js 18+ and npm
-- Windows PowerShell / Linux Bash
+- **Python 3.10+** (verified on Python 3.14)
+- **Node.js 18+** & npm
+- Optional: `cloudflared` (for exposing local `127.0.0.1:8000` over HTTPS to Exotel)
 
-### One-Click Launch (Windows)
-Run the root PowerShell script:
+### 1. Configure `.env`
+Copy `.env.example` to `.env` (already gitignored — **never commit `.env`**) and fill in optional credentials:
+```powershell
+Copy-Item .env.example .env
+```
+Key variables in `.env`:
+- `GEMINI_API_KEY=` *(optional; enables Gemini 2.0/1.5 Flash multimodal chat & vision)*
+- `EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_CALLER_ID`, `EXOTEL_SUBDOMAIN=api.in.exotel.com`
+- `ADMIN_DASHBOARD_KEY` *(defaults to `agrotech-admin-2026`)*, `ADMIN_MONTHLY_BUDGET_RS=1000.0`
+
+### 2. Launch Backend & Frontend
+
+#### One-Click Launch (Windows)
 ```powershell
 .\start_all.ps1
 ```
-This spawns both the FastAPI backend and React frontend dev server simultaneously.
 
-### Manual Launch
-
-#### 1. Backend (FastAPI)
+#### Manual Launch
+**Backend (`FastAPI` on port `8000`):**
 ```powershell
-cd d:\Agrotech\backend
+cd backend
 pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app.main:app --app-dir . --host 127.0.0.1 --port 8000
 ```
-- Swagger UI Documentation: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- Health Check: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+- Swagger Docs: `http://127.0.0.1:8000/docs`
+- Health Check: `http://127.0.0.1:8000/health`
 
-#### 2. Frontend (React + Vite)
+**Frontend (`React + Vite` on port `5173`):**
 ```powershell
-cd d:\Agrotech\frontend
+cd frontend
 npm install
-npm run dev
+npm run dev -- --host
 ```
-- Web Application: [http://localhost:5173](http://localhost:5173)
+- Web Application: `http://localhost:5173`
 
----
-
-## 4. API Specification
-
-### `POST /api/v1/recommend`
-The primary orchestration endpoint.
-
-**Request Payload:**
-```json
-{
-  "district": "Davanagere",
-  "taluk": "Davanagere",
-  "season": "Kharif",
-  "top_n": 5
-}
-```
-*(Optional fields: `N`, `P`, `K`, `ph`, `temperature`, `humidity`, `rainfall`, `sow_date`)*
-
-**Response Schema:**
-```json
-{
-  "request_id": "7649514b-2545-4dd6-9e63-c793ba67bfe5",
-  "location": {
-    "district": "Davanagere",
-    "taluk": "Davanagere",
-    "agro_zone": "Central Dry Zone",
-    "dominant_soil": "Black Soil",
-    "rainfall_range_mm": "500–700 mm/yr"
-  },
-  "season": "Kharif",
-  "soil": { "N": 150.0, "P": 13.0, "K": 175.0, "ph": 6.8, "source": "Agro-zone 4 median values" },
-  "weather": { "temperature": 25.2, "humidity": 79.7, "rainfall": 104.3, "source": "34-year IMD climate history" },
-  "recommendations": [
-    {
-      "rank": 1,
-      "crop": "maize",
-      "suitability_score": 0.88,
-      "suitability_pct": 88.0,
-      "yield_prediction": {
-        "predicted_t_ha": 3.85,
-        "district_avg_3yr_t_ha": 3.42,
-        "based_on_year": 2014
-      },
-      "reasons": [
-        { "feature": "Nitrogen", "value": 150.0, "typical_range": "60–100 kg/ha", "status": "OK" },
-        { "feature": "Rainfall", "value": 104.3, "typical_range": "60–100 mm/mo", "status": "OK" }
-      ]
-    }
-  ],
-  "growth_plan": {
-    "crop": "maize",
-    "sow_date": "2026-06-15",
-    "total_duration_days": 105,
-    "stages": [
-      { "stage": "Germination", "days_after_sowing": "0–7", "water_need": "Low" },
-      { "stage": "Vegetative", "days_after_sowing": "8–35", "water_need": "Medium" },
-      { "stage": "Tasseling / Silking", "days_after_sowing": "36–55", "water_need": "High", "critical_irrigation": "Critical" },
-      { "stage": "Grain Filling", "days_after_sowing": "56–85", "water_need": "High" },
-      { "stage": "Maturity", "days_after_sowing": "86–105", "water_need": "Low" }
-    ]
-  },
-  "weather_forecast": {
-    "district": "Davanagere",
-    "forecast_from": "2026-10-18",
-    "days": [
-      {
-        "date": "2026-10-19",
-        "days_ahead": 1,
-        "rain_probability_pct": 18.0,
-        "expected_rain_mm": 0.2,
-        "temp_min_c": 21.4,
-        "temp_max_c": 31.8,
-        "rain_risk": "Low"
-      }
-    ],
-    "summary": {
-      "avg_rain_probability_pct": 14.2,
-      "total_expected_rain_mm": 1.4,
-      "irrigation_advisory": "Minimal rainfall expected. Maintain regular scheduled irrigation."
-    }
-  }
-}
-```
-
-### Other Endpoints
-- `GET /api/v1/weather/{district}?days=15`: Standalone multi-horizon predictive weather outlook.
-- `POST /api/v1/growth`: Custom GDD growth staging calculation for any supported crop and sow date.
-- `GET /api/v1/location/districts`: Complete list of 30 Karnataka districts.
-- `GET /api/v1/location/taluks?district={district}`: Taluk list for specified district.
-- `GET /health`: Real-time system health and loaded model count.
-
----
-
-## 5. Verification & Testing
-
-To run the automated end-to-end integration test suite verifying all 5 AI modules:
+**Optional Public Tunnel for Exotel Webhooks:**
 ```powershell
-cd d:\Agrotech\backend
-python test_api.py
-```
-Expected output:
-```
-1. HEALTH CHECK: 200 OK (models_loaded: True, 30 districts, 22 crops)
-2. DISTRICTS COUNT: 30 districts available
-3. WEATHER CHECK: 200 OK (ML-predicted horizon)
-4. RECOMMEND STATUS: 200 OK (Location, Soil, Climate, Recommendations, Growth Plan, Weather)
->>> ALL TESTS PASSED SUCCESSFULLY! FULL PIPELINE VERIFIED! <<<
+cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate
 ```
 
 ---
 
-## 6. Datasets & Provenance
+## 7. API Reference
 
-- **Crop Suitability**: 2,200 multi-record agricultural experiments spanning 22 field & horticultural crops.
-- **Taluk Soil Database**: 175 Karnataka taluks mapped to USDA soil taxonomy, N-P-K, pH, and agro-climatic zones.
-- **Historical Weather**: 383,520 observations (1991–2025) derived from IMD gridded reanalysis and NASA POWER.
-- **Historical Yield**: 18,957 records covering Karnataka districts and seasons (1998–2014) from the Ministry of Agriculture.
-- **Phenology**: ICAR and FAO-56 crop coefficient handbooks.
-- **Real Plant & Disease Vision Datasets (`data_pipeline/download_real_datasets.py`)**:
-  - `Project-AgML/iNatAg-mini` (Apache-2.0): 14 Karnataka/Indian target crop species (`okra`, `chilli`, `rice`, `maize`, `cotton`, `sugarcane`, `ragi`, `arecanut`, `coconut`, `wheat`, `brinjal`, `groundnut`, `onion`, `potato`).
-  - `agyaatcoder/PlantDoc` (CC-BY-4.0) & `BrandonFors/Plant-Diseases-PlantVillage-Dataset`: Open-field & controlled plant/tomato foliar pathology images.
-  - `Project-AgML/rice_leaf_disease_classification_india`: Indian paddy leaf diseases (`Bacterial Blight`, `Blast`, `Brown Spot`, `Tungro`).
-  - `Francesco/cotton-plant-disease`: Cotton foliar diseases & healthy plants.
-  - `EnmmmmOvO/insect-pest-dataset` (MIT / IP102): Agricultural pest recognition dataset.
-  - `Soil_Type_Identification`: Alluvial, Black Cotton, Clay, Loamy, Red Laterite, and Sandy soil photographs.
+### Core Agronomic & PDF Endpoints
+- `POST /api/v1/recommend` — Full pipeline (Taluk Soil -> Crop ML + MCDA -> Yield -> GDD Growth -> 15d Weather)
+- `POST /api/v1/recommend/report.pdf?focus_crop=...` — Download Olive & Sand multi-page Crop Advisory PDF
+- `GET /api/v1/weather/{district}?days=15` — Today-anchored 1–60 day district weather forecast
+- `GET /api/v1/weather/{district}/report.pdf?days=15` — Download branded Weather Forecast PDF
+- `POST /api/v1/growth` — Custom GDD crop growth calendar
+- `GET /api/v1/location/districts` & `/api/v1/location/taluks?district=...` — 30 districts & taluk directory
+- `GET /health` — Model registry readiness & loaded dataset counts
+
+### Raithanna Multimodal & Safety Endpoints
+- `POST /api/v1/plugin/raithanna/chat` — Multilingual chat (`kn`, `en`, `hi`, `kanglish`)
+- `POST /api/v1/plugin/raithanna/analyze-photo` & `/api/v1/identify-plant`, `/detect-disease`, `/identify-pest`, `/analyse-soil`
+- `POST /api/v1/soil-report` — PyMuPDF Soil Health Card PDF & text extractor
+- `POST /api/v1/pesticides/recommend` — CIBRC-verified pesticide & dosage validator
+- `POST /api/v1/fertilizer/recommend` — Nutrient & micronutrient schedule calculator
+- `GET /api/v1/knowledge/search` — Offline ICAR / UAS RAG search
+- `GET/POST/DELETE /api/v1/conversations/*` & `POST /api/v1/auth/register|login|me` — DB persistence
+
+### Kisan Voice Telephony & Admin Endpoints
+- `GET /api/v1/ivr/phone-ai/status` & `POST /api/v1/ivr/phone-ai/toggle` — Activate / Deactivate Phone AI Auto-Answer
+- `POST /api/v1/ivr/exotel/tool` — Exotel Voice Agent live tool webhook (`ask_raithanna`)
+- `POST /api/v1/ivr/exotel/incoming` & `POST /api/v1/ivr/exotel/status` — Incoming call handler & idempotent billing callback
+- `WS /api/v1/ivr/ws/telephony` — Real-time bidirectional `mu-law` / PCM16 audio WebSocket stream
+- `GET /api/v1/ivr/admin/usage` & `POST /api/v1/ivr/admin/budget` — Protected (`X-Admin-Key`) owner expenditure controls
 
 ---
 
-## 7. RAITANNA Multimodal Architecture, Safety & Evaluation
+## 8. Automated Verification Suites
 
-### Vision Pipeline & Request-Scoped Isolation
-- **Backbone**: Quantized `CLIP ViT-B/32` (`onnxruntime`) + `PlantVillage MobileNetV2` ONNX + CV/morphology tie-breakers (`backend/models_store/clip_vit_b32/`, `clip_*_classifier.pkl`).
-- **Context Isolation**: Every image upload receives a unique `image_request_id`, `message_id`, and `image_sha256`. Visual inference never reads previous chat turns or assistant messages; historical photo follow-ups query saved `ImageAnalysis` DB records explicitly.
-- **Safety Gates**: Rejects severely blurry images (`blur_score < 12.0`) and Out-of-Distribution / non-agricultural images rather than forcing false crop diagnoses.
-
-### Held-Out Vision Evaluation Metrics (`data_pipeline/reports/vision_evaluation_report.md`)
-Evaluated strictly on held-out `test` splits (`training/train_clip_models.py`):
-- **Plants (15 species, `n=338`)**: **79.59%** Accuracy | **79.61%** Weighted F1
-- **Diseases (71 classes, `n=718`)**: **76.32%** Accuracy | **75.19%** Weighted F1
-- **Pests (20 IP102 classes, `n=120`)**: **55.83%** Accuracy | **55.06%** Weighted F1
-- **Soils (6 classes, `n=147`)**: **90.48%** Accuracy | **91.43%** Weighted F1
-
-### Modular APIs Added
-- `POST /api/v1/identify-plant`, `/api/v1/detect-disease`, `/api/v1/identify-pest`, `/api/v1/analyse-soil`
-- `POST /api/v1/soil-report` (real PyMuPDF PDF + text Soil Health Card parser)
-- `POST /api/v1/pesticides/recommend` (strict CIBRC/ICAR label compliance & PHI safety validation)
-- `POST /api/v1/fertilizer/recommend` (STCR & micronutrient deficiency management)
-- `GET /api/v1/knowledge/search` (offline ICAR / UAS / Raitamitra RAG retrieval with citations)
-- `POST /api/v1/voice/converse` (two-way voice call dialogue in Kannada, English, and Hindi)
-- `GET/POST/DELETE /api/v1/conversations/*` & `POST /api/v1/auth/register|login|me` (SQLAlchemy SQLite/PostgreSQL persistence)
-
-### Automated Verification Suites
 ```powershell
+# All 29 End-to-End Platform, Vision, RAG, DB & Exotel Telephony Tests
 $env:PYTHONPATH='backend;.'; python tests/test_end_to_end_raithanna.py
+
+# Core Feature Suite (9 Tests)
 $env:PYTHONPATH='backend;.'; python tests/test_all_features.py
+
+# Production Frontend Build Verification
+npm run build --prefix frontend
 ```
 
-### Known Limitations
-1. Server-side raw audio transcription (Whisper/Vosk) is optional and not installed locally on CPU; live two-way voice uses the browser's Web Speech API (`kn-IN`, `en-IN`, `hi-IN`) with automatic text fallback.
-2. Scanned image-only Soil Health Card PDFs without embedded text require manual entry in the Soil Lab modal rather than OCR guessing.
-3. Fine-grained deep PyTorch CNN fine-tuning (`training/train.py`) requires a CUDA GPU environment (`torch` + `torchvision`); local inference uses quantized ONNX `CLIP ViT-B/32` + calibrated scikit-learn probes.
+---
+
+## 9. Project Structure & Team Credits
+
+```text
+AgroTech/
+├── backend/
+│   ├── app/
+│   │   ├── main.py, config.py, model_loader.py, schemas.py
+│   │   ├── db/            # SQLAlchemy ORM models & SQLite/PostgreSQL migrations
+│   │   ├── routers/       # recommend.py, others.py, modular_api.py, ivr_router.py
+│   │   └── services/      # crop_service, weather_service, growth_service, rag_engine,
+│   │                      # pesticide_engine, fertilizer_engine, soil_report_parser,
+│   │                      # report_pdf, ivr_agent, telephony_service, db_service
+│   └── models_store/      # Trained .pkl models & quantized ONNX CLIP/MobileNetV2
+├── plugin/
+│   └── raithanna_bot/     # engine.py, vision_handler.py, clip_engine.py, gemini_service.py,
+│                          # voice_handler.py, knowledge_base.py, router.py
+├── frontend/              # React 18 + Vite UI (6 Pages + RaithannaChatWidget)
+├── data_pipeline/         # Dataset downloaders, RAG corpus & evaluation reports
+├── training/              # CLIP linear probe & feature extraction trainers
+├── tests/                 # End-to-end automated test suites
+├── .env.example           # Safe environment template (.env is gitignored)
+└── README.md
+```
+
+### Contributors
+- **Yashwanth M** — System Architecture, Full-Stack Integration, Exotel Telephony & Streaming Audio
+- **Ramya S** — Crop ML + Agronomic MCDA, 35-Model Weather Forecaster, Yield & GDD Modeling
+- **Pavalli D S** — Quantized ONNX Computer Vision (`CLIP ViT-B/32`, `MobileNetV2`), Gemini Flash & `PyMuPDF` Soil Parser
+- **Prateeksha D G** — `RaithannaEngine` Orchestrator, Offline `TF-IDF` RAG, CIBRC Safety Engine & End-to-End Verification
+
+---
+
+### Known Scope Notes
+1. Raw ML `.pkl` and ONNX weight files (`> 20–100 MB`) are excluded via `.gitignore` to keep the Git repository lightweight; run the scripts in `training/` and `data_pipeline/` or restore `backend/models_store/` locally.
+2. Live Exotel calls use `cloudflared` (or a hosted backend HTTPS URL) when running on a local workstation; `.env` and `.tools/` remain strictly untracked for credential security.

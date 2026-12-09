@@ -49,6 +49,7 @@ desktop.ini
 
 # Misc
 scratch/
+.tools/
 *.csv
 *.zip
 *.tar.gz
